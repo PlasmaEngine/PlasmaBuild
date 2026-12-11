@@ -32,11 +32,11 @@ public sealed class PlatformExtensionAttribute : Attribute
 /// that platform is available. The extension runs after the module's constructor.
 /// <code>
 /// [PlatformExtension("SamplePlatform")]
-/// public class CoreModuleXS : ModuleExtension&lt;CoreModule&gt;
+/// public class CoreModuleSamplePlatform : ModuleExtension&lt;CoreModule&gt;
 /// {
 ///     public override void Apply(CoreModule module)
 ///     {
-///         module.PublicSystemLibraries.Add("GameInput.lib");
+///         module.PublicSystemLibraries.Add("sampleplatform.lib");
 ///     }
 /// }
 /// </code>
