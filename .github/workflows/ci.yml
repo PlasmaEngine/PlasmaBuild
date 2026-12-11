@@ -113,7 +113,7 @@ jobs:
         fi
 
     - name: Upload Visual Studio extension
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       if: runner.os == 'Windows'
       with:
         name: plasmabuild-visual-studio-vsix
@@ -180,7 +180,7 @@ jobs:
         if (Test-Path $smoke) { throw 'Smoke uninstall left files behind.' }
 
     - name: Upload Windows distribution
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       if: runner.os == 'Windows'
       with:
         name: plasmabuild-windows-distribution
@@ -190,7 +190,7 @@ jobs:
         if-no-files-found: error
 
     - name: Upload test results
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       if: always()
       with:
         name: test-results-${{ matrix.os }}
@@ -242,7 +242,7 @@ jobs:
       run: dotnet test PlasmaBuild.CrossPlatform.slnf --configuration Release --no-build --verbosity normal --logger trx --results-directory TestResults
 
     - name: Upload test results
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       if: always()
       with:
         name: test-results-linux-arm64
@@ -292,7 +292,7 @@ jobs:
         --logger trx --results-directory TestResults
 
     - name: Upload test results
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       if: always()
       with:
         name: test-results-webassembly
@@ -382,7 +382,7 @@ jobs:
         NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
 
     - name: Upload packages
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: release-nuget
         path: ./nupkgs/*.nupkg
@@ -577,7 +577,7 @@ jobs:
         Remove-Item -LiteralPath $certificate -Force
 
     - name: Upload release packages
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: release-${{ matrix.rid }}
         path: release/*

@@ -67,7 +67,7 @@ jobs:
             echo "::error::docs/index.html does not show version $version from Directory.Build.props."; exit 1; }
 
       - name: Upload documentation site
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: docs-site
           path: artifacts/docs-site
