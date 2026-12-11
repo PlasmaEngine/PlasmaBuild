@@ -1,0 +1,20 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="ExampleGameEditor-Debug" />
+    <BuildType Name="ExampleGameEditor-Development" />
+    <BuildType Name="ExampleGameEditor-Shipping" />
+    <BuildType Name="ExampleGamePlayer-Debug" />
+    <BuildType Name="ExampleGamePlayer-Development" />
+    <BuildType Name="ExampleGamePlayer-Shipping" />
+    <Platform Name="Android-ARM64" />
+    <Platform Name="Windows-ARM64" />
+    <Platform Name="Windows-x64" />
+  </Configurations>
+  <Project Path="Intermediate/ProjectFiles/ExampleGame/ExampleGame.vcxproj" Id="79cdd9ce-93c4-ff36-84c5-9c1c76a3fdc4" />
+  <Project Path="Intermediate/ProjectFiles/ExampleGameEditor_Windows-x64_Build/ExampleGameEditor_Windows-x64_Build.vcxproj" Id="1d3985ce-4433-06d6-11a8-a550cd2eff0a" />
+  <Project Path="Intermediate/ProjectFiles/ExampleGameEditor_Windows-ARM64_Build/ExampleGameEditor_Windows-ARM64_Build.vcxproj" Id="a4893f03-76c9-2dd9-dbd2-c983ca354eaf" />
+  <Project Path="Intermediate/ProjectFiles/ExampleGamePlayer_Windows-x64_Build/ExampleGamePlayer_Windows-x64_Build.vcxproj" Id="09216798-9b20-9141-b07c-56566896f57d" />
+  <Project Path="Intermediate/ProjectFiles/ExampleGamePlayer_Windows-ARM64_Build/ExampleGamePlayer_Windows-ARM64_Build.vcxproj" Id="f2e1bafa-9b7f-7910-69b4-85440932195e" />
+  <Project Path="Intermediate/ProjectFiles/ExampleGamePlayer_Android-ARM64_Build/ExampleGamePlayer_Android-ARM64_Build.vcxproj" Id="9eeace3a-346d-218a-285a-15f9120ad067" />
+  <Project Path="Intermediate/ProjectFiles/ExampleGamePlayer_Android-ARM64_Deploy/ExampleGamePlayer_Android-ARM64_Deploy.vcxproj" Id="ed84243c-8c87-44ac-1efd-0064fc04ab7d" />
+</Solution>

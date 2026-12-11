@@ -1,0 +1,77 @@
+# Build outputs
+bin/
+obj/
+Binaries/
+Intermediate/
+artifacts/
+compile_commands.json
+
+# IDE files
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Rider
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# NuGet
+*.nupkg
+packages/
+
+# Logs
+*.log
+
+# Test results
+TestResults/
+
+# Local cache
+.cache/
+
+# Docs builds
+/docs-site/build/
+/docs-site/.cache/
+/docs/api/_site/
+
+# Local env files
+/docs-site/.env
+.env
+
+# Ignore example project stuff
+examples/ExampleGame/.vs
+examples/ExampleGame/.vscode
+examples/ExampleGame/Binaries
+examples/ExampleGame/Intermediate
+.vs/
+.config/
+
+# Local planning documents (may reference confidential platform work)
+/plans/
+
+# Working documents left next to the examples (notes, slides, spreadsheets, Office lock files)
+examples/**/*.doc
+examples/**/*.docx
+examples/**/*.ppt
+examples/**/*.pptx
+examples/**/*.xls
+examples/**/*.xlsx
+examples/**/*.odt
+examples/**/*.odp
+examples/**/*.ods
+examples/**/~$*
+
+# Checkout-specific MSBuild settings (see Directory.Build.props)
+/Directory.Build.local.props
+
+# Agent and scratch folders, and stray documents anywhere in the tree
+.claude/
+.codex/
+.codex-tmp/
+*.docx
+*.pptx
+*.pdf
+*.pdb

@@ -1,0 +1,69 @@
+# Code analysis severities for every C# project in the repository (Directory.Build.props adds this file).
+#
+# Directory.Build.props turns on the .NET code analysis rules at AnalysisLevel 10.0 in Recommended mode, so the rules
+# in that set are build warnings, and errors in pull-request builds, which use --warnaserror. The rules below still
+# have findings in the code. They report as suggestions (shown in the IDE, not in builds) until the findings are
+# fixed. The number after each rule is how many findings it had when it was added here.
+#
+# To promote a rule, fix its findings, delete its line (or set it to warning) and check that this stays clean:
+#   dotnet build PlasmaBuild.CrossPlatform.slnf --configuration Release --no-incremental --warnaserror
+# To list the findings of every rule, including those outside the Recommended set:
+#   dotnet build PlasmaBuild.CrossPlatform.slnf --configuration Release --no-incremental -p:AnalysisMode=All -p:TreatWarningsAsErrors=false
+is_global = true
+
+# Design
+dotnet_diagnostic.CA1001.severity = suggestion  # 2: types that own disposable fields should be disposable
+dotnet_diagnostic.CA1002.severity = suggestion  # 59: do not expose generic lists
+dotnet_diagnostic.CA1019.severity = suggestion  # 2: define accessors for attribute arguments
+dotnet_diagnostic.CA1024.severity = suggestion  # 3: use properties where appropriate
+dotnet_diagnostic.CA1031.severity = suggestion  # 50: do not catch general exception types
+dotnet_diagnostic.CA1032.severity = suggestion  # 6: implement standard exception constructors
+dotnet_diagnostic.CA1033.severity = suggestion  # 2: interface methods should be callable by child types
+dotnet_diagnostic.CA1034.severity = suggestion  # 2: nested types should not be visible
+dotnet_diagnostic.CA1036.severity = suggestion  # 1: override methods on comparable types
+dotnet_diagnostic.CA1062.severity = suggestion  # 124: validate arguments of public methods
+dotnet_diagnostic.CA1063.severity = suggestion  # 2: implement IDisposable correctly
+
+# Globalization
+dotnet_diagnostic.CA1305.severity = suggestion  # 251: specify IFormatProvider
+dotnet_diagnostic.CA1307.severity = suggestion  # 33: specify StringComparison for clarity
+dotnet_diagnostic.CA1308.severity = suggestion  # 17: normalize strings to uppercase
+dotnet_diagnostic.CA1310.severity = suggestion  # 21: specify StringComparison for correctness
+
+# Interoperability
+dotnet_diagnostic.CA1416.severity = suggestion  # 4: validate platform compatibility
+
+# Maintainability
+dotnet_diagnostic.CA1515.severity = suggestion  # 82: consider making public types internal
+
+# Naming
+dotnet_diagnostic.CA1707.severity = suggestion  # 318: identifiers should not contain underscores (test names)
+dotnet_diagnostic.CA1711.severity = suggestion  # 3: identifiers should not have incorrect suffix
+dotnet_diagnostic.CA1716.severity = suggestion  # 2: identifiers should not match keywords
+dotnet_diagnostic.CA1721.severity = suggestion  # 1: property names should not match get methods
+
+# Performance
+dotnet_diagnostic.CA1805.severity = suggestion  # 19: do not initialize unnecessarily
+dotnet_diagnostic.CA1822.severity = suggestion  # 29: mark members as static
+dotnet_diagnostic.CA1826.severity = suggestion  # 6: use a property instead of a Linq method
+dotnet_diagnostic.CA1848.severity = suggestion  # 8: use the LoggerMessage delegates
+dotnet_diagnostic.CA1849.severity = suggestion  # 52: call async methods when in an async method
+dotnet_diagnostic.CA1850.severity = suggestion  # 3: prefer static HashData over ComputeHash
+dotnet_diagnostic.CA1859.severity = suggestion  # 21: use concrete types when possible
+dotnet_diagnostic.CA1861.severity = suggestion  # 1: avoid constant arrays as arguments
+dotnet_diagnostic.CA1865.severity = suggestion  # 1: use the char overload
+dotnet_diagnostic.CA1869.severity = suggestion  # 3: cache and reuse JsonSerializerOptions
+dotnet_diagnostic.CA1873.severity = suggestion  # 1: avoid potentially expensive logging
+
+# Reliability
+dotnet_diagnostic.CA2000.severity = suggestion  # 1: dispose objects before losing scope
+dotnet_diagnostic.CA2007.severity = suggestion  # 375: do not directly await a Task (ConfigureAwait)
+dotnet_diagnostic.CA2016.severity = suggestion  # 2: forward the CancellationToken parameter
+
+# Usage
+dotnet_diagnostic.CA1816.severity = suggestion  # 1: call GC.SuppressFinalize correctly
+dotnet_diagnostic.CA2263.severity = suggestion  # 11: prefer the generic overload
+
+# Security
+dotnet_diagnostic.CA5351.severity = suggestion  # 1: broken cryptographic algorithm (MD5 for stable project GUIDs)
+dotnet_diagnostic.CA5392.severity = suggestion  # 1: DefaultDllImportSearchPaths for P/Invokes

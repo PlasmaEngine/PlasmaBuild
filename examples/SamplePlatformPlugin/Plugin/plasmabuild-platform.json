@@ -1,0 +1,9 @@
+{
+  // Unique id of the plugin.
+  "id": "Sample.SampleDevice",
+  "version": "1.0.0",
+  // The PlasmaBuild.Sdk build checks that this matches the SDK's plugin API version.
+  "pluginApiVersion": "1.0",
+  "entryAssembly": "SamplePlatformPlugin.dll",
+  "platforms": [ "SampleDevice" ]
+}

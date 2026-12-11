@@ -1,0 +1,51 @@
+<Project>
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <RootNamespace>PlasmaBuild.VisualStudio</RootNamespace>
+    <AssemblyName>PlasmaBuild.VisualStudio</AssemblyName>
+    <GeneratePkgDefFile>true</GeneratePkgDefFile>
+    <IncludeAssemblyInVSIXContainer>true</IncludeAssemblyInVSIXContainer>
+    <IncludeDebugSymbolsInVSIXContainer>false</IncludeDebugSymbolsInVSIXContainer>
+    <CreateVsixContainer Condition="'$(OS)' == 'Windows_NT'">true</CreateVsixContainer>
+    <CreateVsixContainer Condition="'$(OS)' != 'Windows_NT'">false</CreateVsixContainer>
+    <DeployExtension>false</DeployExtension>
+    <UseCodebase>true</UseCodebase>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <!--
+      VSIX versions are four numbers, so the product version from Directory.Build.props maps to
+      VersionPrefix.N for preview.N, and VersionPrefix.65535 for a stable release so it sorts after its previews.
+    -->
+    <VsixRevision>$([System.Text.RegularExpressions.Regex]::Match('$(VersionSuffix)', '\d+$').Value)</VsixRevision>
+    <VsixRevision Condition="'$(VersionSuffix)' == ''">65535</VsixRevision>
+    <VsixRevision Condition="'$(VsixRevision)' == ''">0</VsixRevision>
+    <VsixVersion Condition="'$(VsixVersion)' == ''">$(VersionPrefix).$(VsixRevision)</VsixVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.VisualStudio.SDK" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="source.extension.vsixmanifest">
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Assets\PlasmaBuild.VisualStudio.png">
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+    <Content Include="Assets\PlasmaBuild.VisualStudio.Preview.png">
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+  <Import Project="$(VSToolsPath)\VSSDK\Microsoft.VsSDK.targets" />
+
+  <Target Name="GetVsixVersion" Outputs="$(VsixVersion)" />
+  <Target Name="BuildVsixContainer" AfterTargets="Build" DependsOnTargets="CreateVsixContainer" Condition="'$(OS)' == 'Windows_NT'" />
+
+</Project>

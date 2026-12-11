@@ -1,0 +1,12 @@
+<Project>
+
+  <PropertyGroup>
+    <!--
+      Platform plugin API version provided by this SDK (PlatformPluginApi.Version). A plugin's
+      plasmabuild-platform.json declares it as "pluginApiVersion"; PlasmaBuild loads the plugin when the major
+      versions match and the plugin's minor version is not newer than its own.
+    -->
+    <PlasmaBuildPluginApiVersion>1.0</PlasmaBuildPluginApiVersion>
+  </PropertyGroup>
+
+</Project>

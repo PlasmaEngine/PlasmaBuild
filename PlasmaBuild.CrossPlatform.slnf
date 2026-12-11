@@ -1,0 +1,18 @@
+{
+  "solution": {
+    "path": "PlasmaBuild.sln",
+    "projects": [
+      "src/PlasmaBuild.CLI/PlasmaBuild.CLI.csproj",
+      "src/PlasmaBuild.Core/PlasmaBuild.Core.csproj",
+      "src/PlasmaBuild.Distributed/PlasmaBuild.Distributed.csproj",
+      "src/PlasmaBuild.Executors/PlasmaBuild.Executors.csproj",
+      "src/PlasmaBuild.Optimizations/PlasmaBuild.Optimizations.csproj",
+      "src/PlasmaBuild.Platforms/PlasmaBuild.Platforms.csproj",
+      "src/PlasmaBuild.Sdk/PlasmaBuild.Sdk.csproj",
+      "src/PlasmaBuildNet.Dashboard/PlasmaBuildNet.Dashboard.csproj",
+      "tests/PlasmaBuild.CLI.Tests/PlasmaBuild.CLI.Tests.csproj",
+      "tests/PlasmaBuild.Core.Tests/PlasmaBuild.Core.Tests.csproj",
+      "tests/PlasmaBuild.VisualStudio.Tests/PlasmaBuild.VisualStudio.Tests.csproj"
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+# The plugin build installs itself here.
+Demo/Platforms/SampleDevice/PlasmaBuild/
+# Default "device" folder of the sample deployer.
+Demo/Saved/

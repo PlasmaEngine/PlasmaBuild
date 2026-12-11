@@ -1,0 +1,53 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>14</LangVersion>
+    <RootNamespace>PlasmaBuild.CLI</RootNamespace>
+    <AssemblyName>plasmabuild</AssemblyName>
+    <ApplicationIcon>..\..\assets\branding\plasmabuild.ico</ApplicationIcon>
+    <Description>Plasma Build System - Command Line Interface</Description>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>plasmabuild</ToolCommandName>
+    <PackageId>PlasmaBuild.CLI</PackageId>
+    <!-- The version comes from Directory.Build.props. -->
+    <Authors>Plasma Technology</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Title>PlasmaBuild CLI</Title>
+    <PackageTags>build;c++;cpp;build-tool;distributed-build</PackageTags>
+    <PackageProjectUrl>https://github.com/PlasmaEngine/PlasmaBuild</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/PlasmaEngine/PlasmaBuild.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>plasmabuild-icon.png</PackageIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="Spectre.Console" />
+    <PackageReference Include="Grpc.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PlasmaBuild.Core\PlasmaBuild.Core.csproj" />
+    <ProjectReference Include="..\PlasmaBuild.Platforms\PlasmaBuild.Platforms.csproj" />
+    <ProjectReference Include="..\PlasmaBuild.Executors\PlasmaBuild.Executors.csproj" />
+    <ProjectReference Include="..\PlasmaBuild.Distributed\PlasmaBuild.Distributed.csproj" />
+    <ProjectReference Include="..\PlasmaBuild.Optimizations\PlasmaBuild.Optimizations.csproj" />
+    <ProjectReference Include="..\PlasmaBuildNet.Dashboard\PlasmaBuildNet.Dashboard.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Link="README.md" />
+    <None Include="..\..\assets\branding\plasmabuild-icon.png" Pack="true" PackagePath="\" Link="plasmabuild-icon.png" />
+    <Content Include="..\PlasmaBuildNet.Dashboard\wwwroot\**\*">
+      <Link>wwwroot\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title desc">
+  <title id="title">PlasmaBuild Compile Core mark</title>
+  <desc id="desc">Angular compiler brackets surrounding a lightning-shaped build action.</desc>
+  <g fill="#ff5a36">
+    <path d="M10 18h28v12H24v36h14v12H10V18Z"/>
+    <path d="M86 18H58v12h14v36H58v12h28V18Z"/>
+    <path d="m50 25 14 18-12 7 8 21-28-27 13-7-7-12h12Z"/>
+  </g>
+</svg>

@@ -1,0 +1,6 @@
+<Project>
+  <!-- The sample sets its own package versions instead of the repository's central ones. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,4 @@
+[submodule "src/PlasmaBuild.Workbench/ThirdParty/PlasmaUI"]
+	path = src/PlasmaBuild.Workbench/ThirdParty/PlasmaUI
+	url = https://github.com/PlasmaEngine/PlasmaUI.git
+	branch = main

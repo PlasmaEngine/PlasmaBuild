@@ -1,0 +1,92 @@
+# Builds the documentation site (docs/, rendered Markdown pages and the XML API documentation) with
+# scripts/build-docs-site.sh and uploads it as the docs-site artifact.
+#
+# Deployment is opt-in: set the repository variable DOCS_PAGES_BRANCH (for example "pages") and pushes to main
+# force-push the built site to that branch, which a Gitea pages server (or GitHub Pages from a branch) serves.
+# The push uses the DOCS_DEPLOY_TOKEN secret, or the workflow token when that secret is not set.
+name: Docs
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'README.md'
+      - 'docs/**'
+      - 'assets/branding/**'
+      - 'src/**'
+      - 'scripts/build-docs-site.sh'
+      - 'Directory.Build.props'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    paths:
+      - 'README.md'
+      - 'docs/**'
+      - 'assets/branding/**'
+      - 'src/**'
+      - 'scripts/build-docs-site.sh'
+      - 'Directory.Build.props'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.DOCS_DEPLOY_TOKEN || github.token }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build .NET (emit XML docs)
+        run: dotnet build PlasmaBuild.CrossPlatform.slnf --configuration Release
+
+      - name: Build documentation site
+        run: bash scripts/build-docs-site.sh --output artifacts/docs-site --configuration Release
+
+      - name: Verify documentation site
+        shell: bash
+        run: |
+          for file in index.html docs/index.html docs/build-performance.html api/index.html; do
+            test -s "artifacts/docs-site/$file" || { echo "::error::$file is missing from the documentation site."; exit 1; }
+          done
+          ls artifacts/docs-site/api/*.xml
+          version="$(dotnet msbuild src/PlasmaBuild.CLI/PlasmaBuild.CLI.csproj -getProperty:Version | tr -d '\r')"
+          grep -q "data-plasmabuild-version>$version<" artifacts/docs-site/docs/index.html || {
+            echo "::error::docs/index.html does not show version $version from Directory.Build.props."; exit 1; }
+
+      - name: Upload documentation site
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-site
+          path: artifacts/docs-site
+          if-no-files-found: error
+
+      - name: Deploy to the pages branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DOCS_PAGES_BRANCH != ''
+        shell: bash
+        env:
+          PAGES_BRANCH: ${{ vars.DOCS_PAGES_BRANCH }}
+        run: |
+          # Reuse the credentials actions/checkout stored for this server.
+          header="$(git config --get-regexp '^http\..*\.extraheader$' | head -n 1 | cut -d' ' -f2-)"
+          remote="$(git remote get-url origin)"
+          cd artifacts/docs-site
+          touch .nojekyll
+          git init -q -b "$PAGES_BRANCH"
+          git config user.name "PlasmaBuild Docs"
+          git config user.email "docs@users.noreply.localhost"
+          git add -A
+          git commit -q -m "Documentation for ${GITHUB_SHA}"
+          git -c "http.extraheader=$header" push --force "$remote" "$PAGES_BRANCH"

@@ -1,0 +1,11 @@
+<Project>
+  <!--
+    The sample builds on its own, the way a plugin in its own repository does, so it doesn't import the
+    repository's Directory.Build.props.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>

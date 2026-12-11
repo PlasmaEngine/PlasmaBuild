@@ -1,0 +1,9 @@
+@using PlasmaBuildNet.Dashboard.Components.Layout
+@using PlasmaBuildNet.Dashboard.Components.Pages
+
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>

@@ -1,0 +1,613 @@
+# Runs on Gitea Actions (which reads .github/workflows when there is no .gitea/workflows) and on GitHub Actions.
+#
+# Releases: push a tag v<version> whose version matches Directory.Build.props. The release jobs build the packages
+# and publish them to whichever host runs the workflow (scripts/publish-release.mjs): GitHub Releases on GitHub
+# Actions, the Gitea release API on Gitea Actions. They use the RELEASE_TOKEN secret, or the workflow token when that
+# secret is not set; on GitHub the release job asks for contents: write so the workflow token can write releases.
+#
+# Optional settings:
+#   secrets.CODECOV_TOKEN        uploads coverage to Codecov; skipped when unset
+#   secrets.NUGET_API_KEY        pushes the CLI and SDK packages to nuget.org on release; skipped when unset
+#   secrets.RELEASE_TOKEN        token with write access to releases; defaults to the workflow token
+#   vars.LINUX_ARM64_RUNNER      runner label for the Linux arm64 job; the job is skipped on Gitea when unset
+name: CI/CD
+
+on:
+  push:
+    branches: [ main, develop ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, develop ]
+  workflow_dispatch:
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  NODE_VERSION: '20'
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    name: Build & Test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+      fail-fast: false
+    env:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        # The Workbench builds on the PlasmaUI submodule (Windows only).
+        submodules: ${{ matrix.os == 'windows-latest' && 'recursive' || 'false' }}
+        token: ${{ secrets.SUBMODULE_TOKEN || github.token }}
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Read version
+      shell: bash
+      run: echo "PLASMABUILD_VERSION=$(dotnet msbuild src/PlasmaBuild.CLI/PlasmaBuild.CLI.csproj -getProperty:Version | tr -d '\r')" >> "$GITHUB_ENV"
+
+    - name: Install Clang (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        if ! command -v clang++ >/dev/null 2>&1; then
+          SUDO="$(command -v sudo || true)"
+          $SUDO apt-get update
+          $SUDO apt-get install -y --no-install-recommends clang lld llvm
+        fi
+        clang++ --version
+
+    - name: Restore dependencies (Windows)
+      if: runner.os == 'Windows'
+      run: dotnet restore PlasmaBuild.sln
+
+    - name: Restore dependencies (cross-platform)
+      if: runner.os != 'Windows'
+      run: dotnet restore PlasmaBuild.CrossPlatform.slnf
+
+    - name: Build (Windows)
+      if: runner.os == 'Windows'
+      run: dotnet build PlasmaBuild.sln --configuration Release --no-restore
+
+    - name: Build (cross-platform)
+      if: runner.os != 'Windows'
+      run: dotnet build PlasmaBuild.CrossPlatform.slnf --configuration Release --no-restore
+
+    - name: Test (Windows)
+      if: runner.os == 'Windows'
+      run: dotnet test PlasmaBuild.sln --configuration Release --no-build --verbosity normal --logger trx --results-directory TestResults --collect:"XPlat Code Coverage"
+
+    - name: Test (cross-platform)
+      if: runner.os != 'Windows'
+      run: dotnet test PlasmaBuild.CrossPlatform.slnf --configuration Release --no-build --verbosity normal --logger trx --results-directory TestResults --collect:"XPlat Code Coverage"
+
+    - name: Test engine sync script
+      shell: bash
+      run: |
+        if command -v pwsh >/dev/null 2>&1; then
+          pwsh -NoProfile -File scripts/tests/Test-SyncEngine.ps1
+        elif [ "$RUNNER_OS" = "Windows" ]; then
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/Test-SyncEngine.ps1
+        else
+          echo "::notice::PowerShell 7 is not installed; scripts/tests/Test-SyncEngine.ps1 was skipped."
+        fi
+
+    - name: Test changelog draft script
+      shell: bash
+      run: |
+        if command -v pwsh >/dev/null 2>&1; then
+          pwsh -NoProfile -File scripts/tests/Test-ChangelogDraft.ps1
+        elif [ "$RUNNER_OS" = "Windows" ]; then
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/tests/Test-ChangelogDraft.ps1
+        else
+          echo "::notice::PowerShell 7 is not installed; scripts/tests/Test-ChangelogDraft.ps1 was skipped."
+        fi
+
+    - name: Upload Visual Studio extension
+      uses: actions/upload-artifact@v4
+      if: runner.os == 'Windows'
+      with:
+        name: plasmabuild-visual-studio-vsix
+        path: src/PlasmaBuild.VisualStudio/bin/Release/net472/PlasmaBuild.VisualStudio.vsix
+        if-no-files-found: error
+
+    - name: Publish Windows package
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $publish = 'artifacts/ci/win-x64'
+        dotnet publish src/PlasmaBuild.CLI/PlasmaBuild.CLI.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=false --output $publish
+        $ide = Join-Path $publish 'IDE/VisualStudio'
+        New-Item -ItemType Directory -Force -Path $ide | Out-Null
+        Copy-Item src/PlasmaBuild.VisualStudio/bin/Release/net472/PlasmaBuild.VisualStudio.vsix $ide
+        ./scripts/Publish-WindowsGui.ps1 -OutputDirectory $publish -CliPath "$publish/plasmabuild.exe"
+        ./scripts/Test-PackagedGenerator.ps1 -Executable "$publish/plasmabuild.exe"
+        ./scripts/Test-PackagedDistributedTools.ps1 -Executable "$publish/plasmabuild.exe"
+        Compress-Archive -Path "$publish/*" -DestinationPath artifacts/ci/plasmabuild-win-x64.zip
+
+    - name: Test the Workbench
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $cli = (Resolve-Path 'artifacts/ci/win-x64/plasmabuild.exe').Path
+        Push-Location src/PlasmaBuild.Workbench
+        & $cli build PlasmaBuildUITests --platform Windows --arch X64 --configuration Development
+        if ($LASTEXITCODE -ne 0) { throw "Building the Workbench tests failed with exit code $LASTEXITCODE." }
+        & ./Binaries/Windows_Development/PlasmaBuildUITests.exe -noGui -noSave -run -close -nocolor
+        if ($LASTEXITCODE -ne 0) { throw "The Workbench tests failed with exit code $LASTEXITCODE." }
+        Pop-Location
+        # A headless picture of the start page: no window, DX12 falls back to WARP on the runner.
+        $picture = Join-Path $env:RUNNER_TEMP 'workbench-start.png'
+        $settings = Join-Path $env:RUNNER_TEMP 'workbench-settings'
+        $run = Start-Process artifacts/ci/win-x64/PlasmaBuildUI.exe -ArgumentList '--settings',"`"$settings`"",'--screenshot',"`"$picture`"",'--size','1280x800' -Wait -PassThru
+        if ($run.ExitCode -ne 0) { throw "The Workbench screenshot run failed with exit code $($run.ExitCode)." }
+        if (-not (Test-Path $picture) -or (Get-Item $picture).Length -lt 10KB) { throw 'The Workbench did not write its picture.' }
+
+    - name: Compile and smoke-test Windows installer
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        choco install innosetup --no-progress --yes
+        $root = (Resolve-Path '.').Path
+        $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+        & $iscc installer/windows/PlasmaBuild.iss "/DAppVersion=$env:PLASMABUILD_VERSION" "/DCliPublishDir=$root\artifacts\ci\win-x64" "/DVsixPath=$root\src\PlasmaBuild.VisualStudio\bin\Release\net472\PlasmaBuild.VisualStudio.vsix" "/DOutputDir=$root\artifacts\ci"
+        if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+        $installer = Get-ChildItem artifacts/ci/*Setup.exe | Select-Object -First 1
+        if (-not $installer -or $installer.Length -lt 1MB) { throw 'Installer smoke test failed.' }
+        $smoke = Join-Path $env:RUNNER_TEMP 'plasmabuild-installer-smoke'
+        $install = Start-Process $installer.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SMOKETEST',("/DIR=`"$smoke`"") -Wait -PassThru
+        if ($install.ExitCode -ne 0) { throw "Smoke install failed with exit code $($install.ExitCode)." }
+        @('plasmabuild.exe', 'PlasmaBuildUI.exe', 'PlasmaBuild.Distributed.dll', 'PlasmaBuildNet.Dashboard.exe', 'freetype.dll', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll', 'IDE/VisualStudio/PlasmaBuild.VisualStudio.vsix', 'Installer/.smoke-test') | ForEach-Object {
+          if (-not (Test-Path (Join-Path $smoke $_))) { throw "Installed file '$_' is missing." }
+        }
+        $startMenuShortcut = Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs/PlasmaBuild/PlasmaBuild.lnk'
+        if (-not (Test-Path $startMenuShortcut)) { throw 'The PlasmaBuild Start menu shortcut is missing.' }
+        $coordinatorShortcut = Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs/PlasmaBuild/PlasmaBuild Coordinator + Local Agent.lnk'
+        if (-not (Test-Path $coordinatorShortcut)) { throw 'The coordinator and local agent Start menu shortcut is missing.' }
+        ./scripts/Test-PackagedGenerator.ps1 -Executable "$smoke/plasmabuild.exe"
+        ./scripts/Test-PackagedDistributedTools.ps1 -Executable "$smoke/plasmabuild.exe"
+        $uninstall = Start-Process "$smoke/unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+        if ($uninstall.ExitCode -ne 0) { throw "Smoke uninstall failed with exit code $($uninstall.ExitCode)." }
+        if (Test-Path $smoke) { throw 'Smoke uninstall left files behind.' }
+
+    - name: Upload Windows distribution
+      uses: actions/upload-artifact@v4
+      if: runner.os == 'Windows'
+      with:
+        name: plasmabuild-windows-distribution
+        path: |
+          artifacts/ci/plasmabuild-win-x64.zip
+          artifacts/ci/*Setup.exe
+        if-no-files-found: error
+
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: test-results-${{ matrix.os }}
+        path: TestResults
+
+    - name: Upload coverage to Codecov
+      uses: codecov/codecov-action@v7
+      if: matrix.os == 'ubuntu-latest' && env.CODECOV_TOKEN != ''
+      continue-on-error: true
+      with:
+        token: ${{ env.CODECOV_TOKEN }}
+        files: TestResults/**/coverage.cobertura.xml
+        fail_ci_if_error: false
+
+  build-linux-arm64:
+    name: Build & Test (Linux arm64)
+    # Set the repository variable LINUX_ARM64_RUNNER to the label of an arm64 Linux runner to enable this job on
+    # Gitea. On GitHub it defaults to the hosted ubuntu-24.04-arm runner.
+    if: vars.LINUX_ARM64_RUNNER != '' || github.server_url == 'https://github.com'
+    runs-on: ${{ vars.LINUX_ARM64_RUNNER || 'ubuntu-24.04-arm' }}
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Install Clang
+      shell: bash
+      run: |
+        if ! command -v clang++ >/dev/null 2>&1; then
+          SUDO="$(command -v sudo || true)"
+          $SUDO apt-get update
+          $SUDO apt-get install -y --no-install-recommends clang lld llvm
+        fi
+        clang++ --version
+        uname -m
+
+    - name: Restore dependencies
+      run: dotnet restore PlasmaBuild.CrossPlatform.slnf
+
+    - name: Build
+      run: dotnet build PlasmaBuild.CrossPlatform.slnf --configuration Release --no-restore
+
+    - name: Test
+      run: dotnet test PlasmaBuild.CrossPlatform.slnf --configuration Release --no-build --verbosity normal --logger trx --results-directory TestResults
+
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: test-results-linux-arm64
+        path: TestResults
+
+  webassembly:
+    name: WebAssembly (Emscripten)
+    runs-on: ubuntu-latest
+    env:
+      EMSDK_VERSION: '7.0.4'
+      EMSDK: ${{ github.workspace }}/.emsdk
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Cache emsdk
+      uses: actions/cache@v4
+      with:
+        path: .emsdk
+        key: emsdk-${{ runner.os }}-${{ env.EMSDK_VERSION }}
+
+    - name: Install emsdk
+      shell: bash
+      run: |
+        if [ ! -f "$EMSDK/upstream/emscripten/emscripten-version.txt" ]; then
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$EMSDK"
+          "$EMSDK/emsdk" install "$EMSDK_VERSION"
+          "$EMSDK/emsdk" activate "$EMSDK_VERSION"
+        fi
+        cat "$EMSDK/upstream/emscripten/emscripten-version.txt"
+
+    - name: Build tests
+      run: dotnet build tests/PlasmaBuild.CLI.Tests --configuration Release
+
+    - name: WebAssembly integration tests
+      env:
+        PLASMABUILD_TEST_EMSDK: ${{ env.EMSDK }}
+      run: >-
+        dotnet test tests/PlasmaBuild.CLI.Tests --configuration Release --no-build
+        --filter FullyQualifiedName~WebAssemblyIntegrationTests
+        --logger trx --results-directory TestResults
+
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: test-results-webassembly
+        path: TestResults
+
+  code-quality:
+    name: Code Quality
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+
+    - name: Restore dependencies
+      run: dotnet restore PlasmaBuild.CrossPlatform.slnf
+
+    - name: Check formatting
+      run: dotnet format PlasmaBuild.CrossPlatform.slnf --verify-no-changes --verbosity diagnostic
+      continue-on-error: true
+
+    - name: Test release scripts
+      run: node --test scripts/tests/publish-release.test.mjs
+
+  publish:
+    name: Publish NuGet Packages
+    needs: [build, code-quality]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Check the tag matches the version
+      shell: bash
+      run: |
+        VERSION="$(dotnet msbuild src/PlasmaBuild.CLI/PlasmaBuild.CLI.csproj -getProperty:Version | tr -d '\r')"
+        if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+          echo "::error::Tag $GITHUB_REF_NAME does not match v$VERSION from Directory.Build.props."
+          exit 1
+        fi
+        if [[ "$VERSION" != *-* ]]; then
+          echo "::error::Stable packages are blocked while System.CommandLine is a prerelease dependency. Use a prerelease version."
+          exit 1
+        fi
+        echo "PACKAGE_VERSION=$VERSION" >> "$GITHUB_ENV"
+
+    - name: Restore dependencies
+      run: dotnet restore PlasmaBuild.CrossPlatform.slnf
+
+    - name: Build
+      run: dotnet build PlasmaBuild.CrossPlatform.slnf --configuration Release --no-restore
+
+    - name: Pack
+      run: |
+        dotnet pack src/PlasmaBuild.CLI/PlasmaBuild.CLI.csproj --configuration Release --no-build --output ./nupkgs
+        dotnet pack src/PlasmaBuild.Sdk/PlasmaBuild.Sdk.csproj --configuration Release --output ./nupkgs
+
+    - name: Install and invoke packaged tool
+      run: |
+        dotnet tool install --tool-path ./tool-smoke PlasmaBuild.CLI --version $PACKAGE_VERSION --add-source ./nupkgs
+        ./tool-smoke/plasmabuild --help
+
+    - name: Publish to NuGet
+      run: |
+        dotnet nuget push ./nupkgs/PlasmaBuild.CLI.*.nupkg --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+        dotnet nuget push ./nupkgs/PlasmaBuild.Sdk.*.nupkg --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+      if: env.NUGET_API_KEY != ''
+      env:
+        NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+
+    - name: Upload packages
+      uses: actions/upload-artifact@v4
+      with:
+        name: release-nuget
+        path: ./nupkgs/*.nupkg
+        if-no-files-found: error
+
+  release-cli:
+    name: Release CLI Tools
+    needs: [build, code-quality]
+    runs-on: ${{ matrix.os }}
+    if: startsWith(github.ref, 'refs/tags/v')
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: ubuntu-latest
+            rid: linux-arm64
+          - os: windows-latest
+            rid: win-x64
+          - os: macos-latest
+            rid: osx-x64
+          - os: macos-latest
+            rid: osx-arm64
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        # The Workbench builds on the PlasmaUI submodule (Windows only).
+        submodules: ${{ matrix.os == 'windows-latest' && 'recursive' || 'false' }}
+        token: ${{ secrets.SUBMODULE_TOKEN || github.token }}
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Check the tag matches the version
+      shell: bash
+      run: |
+        VERSION="$(dotnet msbuild src/PlasmaBuild.CLI/PlasmaBuild.CLI.csproj -getProperty:Version | tr -d '\r')"
+        if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+          echo "::error::Tag $GITHUB_REF_NAME does not match v$VERSION from Directory.Build.props."
+          exit 1
+        fi
+        echo "PLASMABUILD_VERSION=$VERSION" >> "$GITHUB_ENV"
+        mkdir -p release
+
+    - name: Package (Linux)
+      if: runner.os == 'Linux'
+      run: bash scripts/package-linux.sh --rid ${{ matrix.rid }} --version "$PLASMABUILD_VERSION" --output release
+
+    - name: Publish CLI
+      if: runner.os != 'Linux'
+      shell: bash
+      run: |
+        dotnet publish src/PlasmaBuild.CLI/PlasmaBuild.CLI.csproj --configuration Release --runtime ${{ matrix.rid }} --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=false --output ./publish/${{ matrix.rid }}
+
+    - name: Archive (macOS)
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        rid='${{ matrix.rid }}'
+        tar -C "publish/$rid" -czf "release/PlasmaBuild-$PLASMABUILD_VERSION-macOS-${rid#osx-}.tar.gz" .
+
+    - name: Build Visual Studio extension
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        dotnet build src/PlasmaBuild.VisualStudio/PlasmaBuild.VisualStudio.csproj --configuration Release
+        $destination = "publish/${{ matrix.rid }}/IDE/VisualStudio"
+        New-Item -ItemType Directory -Force -Path $destination | Out-Null
+        Copy-Item src/PlasmaBuild.VisualStudio/bin/Release/net472/PlasmaBuild.VisualStudio.vsix $destination
+
+    - name: Build and deploy PlasmaBuild Workbench
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: ./scripts/Publish-WindowsGui.ps1 -OutputDirectory "publish/${{ matrix.rid }}" -CliPath "publish/${{ matrix.rid }}/plasmabuild.exe"
+
+    - name: Verify packaged project generation
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: ./scripts/Test-PackagedGenerator.ps1 -Executable "publish/${{ matrix.rid }}/plasmabuild.exe"
+
+    - name: Verify packaged coordinator and local agent
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: ./scripts/Test-PackagedDistributedTools.ps1 -Executable "publish/${{ matrix.rid }}/plasmabuild.exe"
+
+    - name: Smoke-test Windows package contents
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $publish = "publish/${{ matrix.rid }}"
+        if (-not (Test-Path "$publish/plasmabuild.exe")) { throw 'plasmabuild.exe is missing.' }
+        if (-not (Test-Path "$publish/PlasmaBuildUI.exe")) { throw 'PlasmaBuildUI.exe is missing.' }
+        if (-not (Test-Path "$publish/PlasmaBuild.Distributed.dll")) { throw 'The distributed-build runtime is missing.' }
+        if (-not (Test-Path "$publish/PlasmaBuildNet.Dashboard.exe")) { throw 'The coordinator dashboard is missing.' }
+        if (-not (Test-Path "$publish/freetype.dll")) { throw 'The Workbench libraries are missing.' }
+        if (-not (Test-Path "$publish/IDE/VisualStudio/PlasmaBuild.VisualStudio.vsix")) { throw 'The VSIX is missing.' }
+        $expanded = Join-Path $env:RUNNER_TEMP 'plasmabuild-vsix'
+        $archive = Join-Path $env:RUNNER_TEMP 'plasmabuild-vsix.zip'
+        Copy-Item "$publish/IDE/VisualStudio/PlasmaBuild.VisualStudio.vsix" $archive
+        Expand-Archive $archive $expanded
+        @(
+          'extension.vsixmanifest',
+          'PlasmaBuild.VisualStudio.dll',
+          'Assets/PlasmaBuild.VisualStudio.png',
+          'Assets/PlasmaBuild.VisualStudio.Preview.png'
+        ) | ForEach-Object {
+          if (-not (Test-Path (Join-Path $expanded $_))) { throw "VSIX entry '$_' is missing." }
+        }
+
+    - name: Sign Windows executables
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        WINDOWS_SIGNING_CERT_BASE64: ${{ secrets.WINDOWS_SIGNING_CERT_BASE64 }}
+        WINDOWS_SIGNING_CERT_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERT_PASSWORD }}
+      run: |
+        if ([string]::IsNullOrWhiteSpace($env:WINDOWS_SIGNING_CERT_BASE64)) {
+          Write-Host 'Signing certificate is not configured; the CLI remains unsigned.'
+          exit 0
+        }
+        $certificate = Join-Path $env:RUNNER_TEMP 'plasmabuild-signing.pfx'
+        [IO.File]::WriteAllBytes($certificate, [Convert]::FromBase64String($env:WINDOWS_SIGNING_CERT_BASE64))
+        $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+          Where-Object FullName -Match '\\x64\\signtool\.exe$' |
+          Sort-Object FullName -Descending |
+          Select-Object -First 1
+        if (-not $signtool) { throw 'signtool.exe was not found.' }
+        foreach ($executable in @('plasmabuild.exe', 'PlasmaBuildUI.exe')) {
+          & $signtool.FullName sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $certificate /p $env:WINDOWS_SIGNING_CERT_PASSWORD "publish/${{ matrix.rid }}/$executable"
+          if ($LASTEXITCODE -ne 0) { throw "Signing $executable failed." }
+        }
+
+    - name: Archive (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: Compress-Archive -Path "publish/${{ matrix.rid }}/*" -DestinationPath "release/PlasmaBuild-$env:PLASMABUILD_VERSION-Windows-x64.zip"
+
+    - name: Install Inno Setup
+      if: runner.os == 'Windows'
+      run: choco install innosetup --no-progress --yes
+
+    - name: Build per-user Windows installer
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $root = (Resolve-Path '.').Path
+        $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+        & $iscc installer/windows/PlasmaBuild.iss "/DAppVersion=$env:PLASMABUILD_VERSION" "/DCliPublishDir=$root\publish\${{ matrix.rid }}" "/DVsixPath=$root\src\PlasmaBuild.VisualStudio\bin\Release\net472\PlasmaBuild.VisualStudio.vsix" "/DOutputDir=$root\release"
+        if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+        $installer = Get-ChildItem release/*-Setup.exe | Select-Object -First 1
+        if (-not $installer -or $installer.Length -lt 1MB) { throw 'Installer smoke test failed.' }
+        $smoke = Join-Path $env:RUNNER_TEMP 'plasmabuild-release-installer-smoke'
+        $install = Start-Process $installer.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SMOKETEST',("/DIR=`"$smoke`"") -Wait -PassThru
+        if ($install.ExitCode -ne 0) { throw "Smoke install failed with exit code $($install.ExitCode)." }
+        @('plasmabuild.exe', 'PlasmaBuildUI.exe', 'freetype.dll', 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') | ForEach-Object {
+          if (-not (Test-Path (Join-Path $smoke $_))) { throw "Installed file '$_' is missing." }
+        }
+        $startMenuShortcut = Join-Path $env:APPDATA 'Microsoft/Windows/Start Menu/Programs/PlasmaBuild/PlasmaBuild.lnk'
+        if (-not (Test-Path $startMenuShortcut)) { throw 'The PlasmaBuild Start menu shortcut is missing.' }
+        ./scripts/Test-PackagedGenerator.ps1 -Executable "$smoke/plasmabuild.exe"
+        $uninstall = Start-Process "$smoke/unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+        if ($uninstall.ExitCode -ne 0 -or (Test-Path $smoke)) { throw 'Smoke uninstall failed.' }
+
+    - name: Sign Windows installer
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        WINDOWS_SIGNING_CERT_BASE64: ${{ secrets.WINDOWS_SIGNING_CERT_BASE64 }}
+        WINDOWS_SIGNING_CERT_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERT_PASSWORD }}
+      run: |
+        if ([string]::IsNullOrWhiteSpace($env:WINDOWS_SIGNING_CERT_BASE64)) {
+          Write-Host 'Signing certificate is not configured; artifacts remain unsigned.'
+          exit 0
+        }
+        $certificate = Join-Path $env:RUNNER_TEMP 'plasmabuild-signing.pfx'
+        if (-not (Test-Path $certificate)) {
+          [IO.File]::WriteAllBytes($certificate, [Convert]::FromBase64String($env:WINDOWS_SIGNING_CERT_BASE64))
+        }
+        $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+          Where-Object FullName -Match '\\x64\\signtool\.exe$' |
+          Sort-Object FullName -Descending |
+          Select-Object -First 1
+        if (-not $signtool) { throw 'signtool.exe was not found.' }
+        foreach ($file in @(Get-ChildItem release/*-Setup.exe | ForEach-Object FullName)) {
+          & $signtool.FullName sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $certificate /p $env:WINDOWS_SIGNING_CERT_PASSWORD $file
+          if ($LASTEXITCODE -ne 0) { throw "Signing failed for '$file'." }
+        }
+        Remove-Item -LiteralPath $certificate -Force
+
+    - name: Upload release packages
+      uses: actions/upload-artifact@v4
+      with:
+        name: release-${{ matrix.rid }}
+        path: release/*
+        if-no-files-found: error
+
+  release:
+    name: Publish Release
+    needs: [publish, release-cli]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+
+    - name: Download release packages
+      uses: actions/download-artifact@v4
+      with:
+        pattern: release-*
+        path: release-assets
+        merge-multiple: true
+
+    - name: Publish the release to this host (GitHub Releases or Gitea)
+      env:
+        RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+      run: node scripts/publish-release.mjs --tag "$GITHUB_REF_NAME" --assets release-assets --changelog CHANGELOG.md

@@ -1,0 +1,42 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>14</LangVersion>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <!-- The Recommended .NET code analysis rules are warnings; PlasmaBuild.globalconfig lowers the ones with open findings. -->
+    <AnalysisLevel>10.0</AnalysisLevel>
+    <AnalysisMode>Recommended</AnalysisMode>
+    <NoWarn>$(NoWarn);1591</NoWarn>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)PlasmaBuild.globalconfig" />
+  </ItemGroup>
+
+  <!--
+    The product version, defined once for the CLI package, every assembly, the Visual Studio extension,
+    the Windows installer and the Linux archive. Read it with:
+      dotnet msbuild src/PlasmaBuild.CLI/PlasmaBuild.CLI.csproj -getProperty:Version
+    Release tags are v$(Version); CHANGELOG.md has a section per version.
+  -->
+  <PropertyGroup Label="Version">
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix>preview.32</VersionSuffix>
+    <!--
+      Platform plugins bind to the PlasmaBuild assemblies by assembly version, and the runtime will not load an older
+      version than a plugin was built against. The assembly version therefore follows the major version of the
+      platform plugin API (PlatformPluginApi.Version), not the product version.
+    -->
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+  </PropertyGroup>
+
+  <!--
+    Settings that belong to a checkout or to a repository that embeds PlasmaBuild, for example the runtime
+    identifiers an engine restores lock files for. scripts/Sync-Engine.ps1 keeps this file when it updates a snapshot.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)Directory.Build.local.props" Condition="Exists('$(MSBuildThisFileDirectory)Directory.Build.local.props')" />
+</Project>

@@ -1,0 +1,32 @@
+# PlasmaBuild Build System - Labels for PR automation
+core:
+  - changed-files:
+    - any-glob-to-any-file: 'src/PlasmaBuild.Core/**/*'
+
+cli:
+  - changed-files:
+    - any-glob-to-any-file: 'src/PlasmaBuild.CLI/**/*'
+
+platforms:
+  - changed-files:
+    - any-glob-to-any-file: 'src/PlasmaBuild.Platforms/**/*'
+
+distributed:
+  - changed-files:
+    - any-glob-to-any-file: 'src/PlasmaBuild.Distributed/**/*'
+
+tests:
+  - changed-files:
+    - any-glob-to-any-file: 'tests/**/*'
+
+documentation:
+  - changed-files:
+    - any-glob-to-any-file: '**/*.md'
+
+ci:
+  - changed-files:
+    - any-glob-to-any-file: '.github/**/*'
+
+dependencies:
+  - changed-files:
+    - any-glob-to-any-file: '**/*.csproj'

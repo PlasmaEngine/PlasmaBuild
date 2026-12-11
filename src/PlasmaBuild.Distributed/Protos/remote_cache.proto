@@ -1,0 +1,29 @@
+// The subset of the Bazel Remote Execution API (build.bazel.remote.execution.v2) stored in an HTTP remote
+// cache. Field numbers match the upstream definitions, so caches such as bazel-remote accept and serve these
+// messages; fields PlasmaBuild does not use are omitted and skipped when parsing.
+syntax = "proto3";
+
+package build.bazel.remote.execution.v2;
+
+option csharp_namespace = "PlasmaBuild.Distributed.RemoteCache.Protos";
+
+message Digest {
+    string hash = 1;
+    int64 size_bytes = 2;
+}
+
+message OutputFile {
+    string path = 1;
+    Digest digest = 2;
+    bool is_executable = 4;
+    bytes contents = 5;
+}
+
+message ActionResult {
+    repeated OutputFile output_files = 2;
+    int32 exit_code = 4;
+    bytes stdout_raw = 5;
+    Digest stdout_digest = 6;
+    bytes stderr_raw = 7;
+    Digest stderr_digest = 8;
+}

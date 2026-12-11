@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Packs the assemblies platform plugins build against (PlasmaBuild.Core and PlasmaBuild.Platforms) into the
+    versioned PlasmaBuild.Sdk NuGet package, together with MSBuild files that expose the platform plugin API version
+    and check a plugin's plasmabuild-platform.json against it. See docs/plugins.md.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>14</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeSymbols>false</IncludeSymbols>
+    <PackageId>PlasmaBuild.Sdk</PackageId>
+    <!-- The version comes from Directory.Build.props, like PlasmaBuild.CLI: a plugin built against this SDK targets
+         the matching PlasmaBuild release. -->
+    <Authors>Plasma Technology</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Title>PlasmaBuild SDK</Title>
+    <Description>Plasma Build System - SDK for platform plugins: the PlasmaBuild.Core and PlasmaBuild.Platforms APIs that plugins implement and build against.</Description>
+    <PackageTags>build;c++;cpp;build-tool;plasmabuild;plugin;sdk</PackageTags>
+    <PackageProjectUrl>https://github.com/PlasmaEngine/PlasmaBuild</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/PlasmaEngine/PlasmaBuild.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>plasmabuild-icon.png</PackageIcon>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);AddPlasmaBuildSdkAssemblies</TargetsForTfmSpecificContentInPackage>
+    <!-- The package has lib/ content added by the target below, not by the (empty) build output. -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      PrivateAssets keeps the projects out of the package's dependencies: their assemblies are packed instead. The
+      package has no dependencies, because PlasmaBuild supplies its own assemblies to plugins at run time; only
+      tests that compile rule files need Microsoft.CodeAnalysis.CSharp, and they reference it themselves.
+    -->
+    <ProjectReference Include="..\PlasmaBuild.Platforms\PlasmaBuild.Platforms.csproj" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\assets\branding\plasmabuild-icon.png" Pack="true" PackagePath="\" Link="plasmabuild-icon.png" />
+    <None Include="build\PlasmaBuild.Sdk.props" Pack="true" PackagePath="build\" />
+    <None Include="build\PlasmaBuild.Sdk.targets" Pack="true" PackagePath="build\" />
+  </ItemGroup>
+
+  <Target Name="AddPlasmaBuildSdkAssemblies">
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(OutDir)PlasmaBuild.Core.dll;$(OutDir)PlasmaBuild.Core.xml;$(OutDir)PlasmaBuild.Platforms.dll;$(OutDir)PlasmaBuild.Platforms.xml"
+                              PackagePath="lib\$(TargetFramework)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

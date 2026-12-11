@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="FluentAssertions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\PlasmaBuild.VisualStudio\LauncherSelectionRules.cs" Link="LauncherSelectionRules.cs" />
+    <Compile Include="..\..\src\PlasmaBuild.VisualStudio\ProjectConfigurationSelectionRules.cs" Link="ProjectConfigurationSelectionRules.cs" />
+    <Compile Include="..\..\src\PlasmaBuild.VisualStudio\LaunchWorkflowRules.cs" Link="LaunchWorkflowRules.cs" />
+    <Compile Include="..\..\src\PlasmaBuild.VisualStudio\LauncherProjectMetadataReader.cs" Link="LauncherProjectMetadataReader.cs" />
+    <Compile Include="..\..\src\PlasmaBuild.VisualStudio\LaunchMetadataRules.cs" Link="LaunchMetadataRules.cs" />
+  </ItemGroup>
+
+</Project>

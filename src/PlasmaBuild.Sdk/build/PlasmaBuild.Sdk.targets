@@ -1,0 +1,31 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- The plugin manifest checked after each build. Set it to another path, or to empty to skip the check. -->
+    <PlasmaBuildPluginManifest Condition="'$(PlasmaBuildPluginManifest)' == '' and Exists('$(MSBuildProjectDirectory)\plasmabuild-platform.json')">$(MSBuildProjectDirectory)\plasmabuild-platform.json</PlasmaBuildPluginManifest>
+  </PropertyGroup>
+
+  <!--
+    A plugin must declare the API version of the SDK it is built against: declaring an older one lets an older
+    PlasmaBuild load a plugin that calls APIs it doesn't have, and a newer one never loads here.
+  -->
+  <Target Name="PlasmaBuildCheckPluginManifest"
+          AfterTargets="Build"
+          Condition="'$(PlasmaBuildPluginManifest)' != '' and Exists('$(PlasmaBuildPluginManifest)')">
+    <PropertyGroup>
+      <_PlasmaBuildManifestText>$([System.IO.File]::ReadAllText('$(PlasmaBuildPluginManifest)'))</_PlasmaBuildManifestText>
+      <_PlasmaBuildManifestHasApiVersion>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_PlasmaBuildManifestText)', '"pluginApiVersion"\s*:\s*"[^"]*"'))</_PlasmaBuildManifestHasApiVersion>
+      <_PlasmaBuildManifestApiVersion Condition="'$(_PlasmaBuildManifestHasApiVersion)' == 'True'">$([System.Text.RegularExpressions.Regex]::Replace('$(_PlasmaBuildManifestText)', '(?s)^.*?"pluginApiVersion"\s*:\s*"([^"]*)".*$', '$1'))</_PlasmaBuildManifestApiVersion>
+    </PropertyGroup>
+
+    <Error Code="PBSDK001"
+           File="$(PlasmaBuildPluginManifest)"
+           Condition="'$(_PlasmaBuildManifestHasApiVersion)' != 'True'"
+           Text="The platform plugin manifest has no &quot;pluginApiVersion&quot;. Set it to &quot;$(PlasmaBuildPluginApiVersion)&quot;, the API version of the PlasmaBuild.Sdk this plugin builds against." />
+    <Error Code="PBSDK002"
+           File="$(PlasmaBuildPluginManifest)"
+           Condition="'$(_PlasmaBuildManifestHasApiVersion)' == 'True' and '$(_PlasmaBuildManifestApiVersion)' != '$(PlasmaBuildPluginApiVersion)'"
+           Text="The platform plugin manifest declares pluginApiVersion &quot;$(_PlasmaBuildManifestApiVersion)&quot;, but the plugin builds against PlasmaBuild.Sdk with plugin API $(PlasmaBuildPluginApiVersion). Set &quot;pluginApiVersion&quot; to &quot;$(PlasmaBuildPluginApiVersion)&quot;." />
+  </Target>
+
+</Project>

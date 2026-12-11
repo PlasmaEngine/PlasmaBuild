@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A minimal PlasmaBuild platform plugin. It builds against the PlasmaBuild.Sdk package by default:
+
+      dotnet pack src/PlasmaBuild.Sdk -o artifacts
+      dotnet build examples/SamplePlatformPlugin/Plugin -p:RestoreAdditionalProjectSources=<repository>/artifacts
+
+    or against the repository's projects, with no package:
+
+      dotnet build examples/SamplePlatformPlugin/Plugin -p:UsePlasmaBuildProjects=true
+  -->
+
+  <PropertyGroup>
+    <AssemblyName>SamplePlatformPlugin</AssemblyName>
+    <RootNamespace>SamplePlatformPlugin</RootNamespace>
+
+    <!-- PlasmaBuild loads plugins into their own load context, which needs a deps.json. -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+
+    <UsePlasmaBuildProjects Condition="'$(UsePlasmaBuildProjects)' == ''">false</UsePlasmaBuildProjects>
+    <PlasmaBuildSdkVersion Condition="'$(PlasmaBuildSdkVersion)' == ''">0.1.0-preview.32</PlasmaBuildSdkVersion>
+
+    <!-- The build copies the plugin here; PlasmaBuild finds plugins in a project's Platforms/*/PlasmaBuild folders. -->
+    <PlasmaBuildPluginInstallDirectory Condition="'$(PlasmaBuildPluginInstallDirectory)' == ''">$(MSBuildThisFileDirectory)..\Demo\Platforms\SampleDevice\PlasmaBuild\</PlasmaBuildPluginInstallDirectory>
+  </PropertyGroup>
+
+  <!--
+    PlasmaBuild provides its own assemblies at runtime, so the plugin compiles against them without copying them
+    (ExcludeAssets="runtime").
+  -->
+  <ItemGroup Condition="'$(UsePlasmaBuildProjects)' != 'true'">
+    <PackageReference Include="PlasmaBuild.Sdk" Version="$(PlasmaBuildSdkVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(UsePlasmaBuildProjects)' == 'true'">
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(UsePlasmaBuildProjects)' == 'true'">
+    <ProjectReference Include="..\..\..\src\PlasmaBuild.Core\PlasmaBuild.Core.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="..\..\..\src\PlasmaBuild.Platforms\PlasmaBuild.Platforms.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <!-- The package imports these itself; with the projects, import them directly for the same manifest check. -->
+  <Import Project="..\..\..\src\PlasmaBuild.Sdk\build\PlasmaBuild.Sdk.props" Condition="'$(UsePlasmaBuildProjects)' == 'true'" />
+  <Import Project="..\..\..\src\PlasmaBuild.Sdk\build\PlasmaBuild.Sdk.targets" Condition="'$(UsePlasmaBuildProjects)' == 'true'" />
+
+  <ItemGroup>
+    <None Include="plasmabuild-platform.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="InstallSamplePlatformPlugin" AfterTargets="Build" Condition="'$(PlasmaBuildPluginInstallDirectory)' != ''">
+    <ItemGroup>
+      <_SamplePluginFile Include="$(OutDir)**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_SamplePluginFile)" DestinationFolder="$(PlasmaBuildPluginInstallDirectory)%(RecursiveDir)" SkipUnchangedFiles="true" />
+    <Message Importance="high" Text="Installed the sample plugin in $(PlasmaBuildPluginInstallDirectory)" />
+  </Target>
+
+</Project>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 160" role="img" aria-labelledby="title desc">
+  <title id="title">PlasmaBuild</title>
+  <desc id="desc">PlasmaBuild full logo for dark backgrounds.</desc>
+  <g fill="#ff5a36" transform="translate(10 10) scale(1.458333)">
+    <path d="M10 18h28v12H24v36h14v12H10V18Z"/>
+    <path d="M86 18H58v12h14v36H58v12h28V18Z"/>
+    <path d="m50 25 14 18-12 7 8 21-28-27 13-7-7-12h12Z"/>
+  </g>
+  <text x="170" y="105" fill="#f7f9fc" font-family="Montserrat, Arial, sans-serif" font-size="72" font-style="italic" font-weight="700" letter-spacing="2">PLASMA</text>
+  <text x="478" y="105" fill="#ff5a36" font-family="Montserrat, Arial, sans-serif" font-size="72" font-style="italic" font-weight="700" letter-spacing="2">BUILD</text>
+</svg>
