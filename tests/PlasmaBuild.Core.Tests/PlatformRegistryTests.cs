@@ -108,7 +108,7 @@ public sealed class PlatformRegistryTests : IDisposable
     [InlineData("Private/Platforms/Microsoft/File.cpp", true)]
     [InlineData("Platforms/Desktop/Sub/File.cpp", true)]
     [InlineData("Platforms/Linux/File.cpp", false)]
-    [InlineData("Platforms/XS/File.cpp", false)]
+    [InlineData("Platforms/SamplePlatform/File.cpp", false)]
     [InlineData("Platforms/Windows/Platforms/Linux/File.cpp", false)]
     [InlineData("Platforms/File.cpp", true)]
     public void PlatformFolders_IsIncludedForPlatform(string relativePath, bool expected)
@@ -119,17 +119,17 @@ public sealed class PlatformRegistryTests : IDisposable
     [Fact]
     public void PlatformFolders_RuleFilesRequireRegisteredPlatform()
     {
-        PlatformFolders.IsRuleFileAvailable(@"Platforms\XS\Core.XS.module.cs").Should().BeFalse();
+        PlatformFolders.IsRuleFileAvailable(@"Platforms\SamplePlatform\Core.SamplePlatform.module.cs").Should().BeFalse();
         PlatformFolders.IsRuleFileAvailable("Platforms/Linux/Core.Linux.module.cs").Should().BeTrue();
         PlatformFolders.IsRuleFileAvailable("Source/Core/Core.module.cs").Should().BeTrue();
 
         PlatformRegistry.Register(new PlatformDescriptor
         {
-            Platform = TargetPlatform.FromName("XS"),
+            Platform = TargetPlatform.FromName("SamplePlatform"),
             Groups = ["Console"]
         });
 
-        PlatformFolders.IsRuleFileAvailable(@"Platforms\XS\Core.XS.module.cs").Should().BeTrue();
+        PlatformFolders.IsRuleFileAvailable(@"Platforms\SamplePlatform\Core.SamplePlatform.module.cs").Should().BeTrue();
         PlatformFolders.IsRuleFileAvailable("Platforms/Console/Shared.module.cs").Should().BeTrue();
     }
 
