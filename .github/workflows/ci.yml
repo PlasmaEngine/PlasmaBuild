@@ -265,7 +265,7 @@ jobs:
         dotnet-version: ${{ env.DOTNET_VERSION }}
 
     - name: Cache emsdk
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: .emsdk
         key: emsdk-${{ runner.os }}-${{ env.EMSDK_VERSION }}
