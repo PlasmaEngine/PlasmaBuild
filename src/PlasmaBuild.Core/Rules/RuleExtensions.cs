@@ -19,7 +19,7 @@ public sealed class PlatformExtensionAttribute : Attribute
     }
 
     /// <summary>
-    /// Platform or group name, for example <c>XS</c> or <c>Console</c>.
+    /// Platform or group name, for example <c>SamplePlatform</c> or <c>Console</c>.
     /// </summary>
     public string PlatformOrGroup { get; }
 }
@@ -31,12 +31,12 @@ public sealed class PlatformExtensionAttribute : Attribute
 /// Place extensions under a <c>Platforms/&lt;Platform&gt;/</c> folder so they are only compiled when
 /// that platform is available. The extension runs after the module's constructor.
 /// <code>
-/// [PlatformExtension("XS")]
-/// public class CoreModuleXS : ModuleExtension&lt;CoreModule&gt;
+/// [PlatformExtension("SamplePlatform")]
+/// public class CoreModuleSamplePlatform : ModuleExtension&lt;CoreModule&gt;
 /// {
 ///     public override void Apply(CoreModule module)
 ///     {
-///         module.PublicSystemLibraries.Add("GameInput.lib");
+///         module.PublicSystemLibraries.Add("sampleplatform.lib");
 ///     }
 /// }
 /// </code>

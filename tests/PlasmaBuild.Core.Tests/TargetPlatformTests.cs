@@ -47,8 +47,8 @@ public class TargetPlatformTests
     }
 
     [Theory]
-    [InlineData("XS")]
-    [InlineData("Switch2")]
+    [InlineData("SP1")]
+    [InlineData("SamplePlatform2")]
     [InlineData("My_Platform")]
     public void FromName_AllowsUnregisteredIdentifiers(string name)
     {

@@ -45,7 +45,7 @@ public static class SdkRoot
     /// <summary>
     /// Resolves a platform SDK from the configured root.
     /// </summary>
-    /// <param name="platformFolder">Platform folder name in the tree, e.g. <c>GDK</c>.</param>
+    /// <param name="platformFolder">Platform folder name in the tree, e.g. <c>SamplePlatform</c>.</param>
     /// <param name="pinnedVersion">Version to use; null selects the installed version, then the newest.</param>
     public static SdkRootInstall? TryResolve(string platformFolder, string? pinnedVersion = null) =>
         Directory is { } root ? TryResolve(root, platformFolder, pinnedVersion) : null;
