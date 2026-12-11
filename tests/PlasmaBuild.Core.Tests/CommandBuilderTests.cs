@@ -45,13 +45,13 @@ public class CommandBuilderTests
     public void Msvc_PlatformSettings_AreInsertedBeforeModuleSettings()
     {
         var builder = new MsvcCommandBuilder();
-        builder.PlatformDefinitions.Add("_GAMING_XBOX");
+        builder.PlatformDefinitions.Add("_SAMPLE_PLATFORM");
         builder.PlatformCompilerFlags.Add("/arch:AVX2");
-        builder.PlatformLibraries.Add("xgameplatform.lib");
+        builder.PlatformLibraries.Add("sampleplatform.lib");
         builder.PlatformLinkerFlags.Add("/NODEFAULTLIB:kernel32.lib");
 
         var compile = builder.BuildCompileArguments(Compile, "deps.json").ToList();
-        compile.IndexOf("/D_GAMING_XBOX").Should().BeLessThan(compile.IndexOf("/DAPP=1"));
+        compile.IndexOf("/D_SAMPLE_PLATFORM").Should().BeLessThan(compile.IndexOf("/DAPP=1"));
         compile.IndexOf("/arch:AVX2").Should().BeLessThan(compile.IndexOf("/module-flag"));
 
         var link = builder.BuildLinkArguments(new LinkRequest
@@ -64,7 +64,7 @@ public class CommandBuilderTests
             AdditionalFlags = ["/module-link-flag"]
         }).ToList();
 
-        link.Should().ContainInOrder("user32.lib", "xgameplatform.lib", "/NODEFAULTLIB:kernel32.lib", "/module-link-flag");
+        link.Should().ContainInOrder("user32.lib", "sampleplatform.lib", "/NODEFAULTLIB:kernel32.lib", "/module-link-flag");
     }
 
     [Fact]
