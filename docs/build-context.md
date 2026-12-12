@@ -29,12 +29,45 @@ Run `plasmabuild inspect --platform Windows --arch X64 --configuration Shipping`
 
 ## BuildContext members
 
-| BuildContext members | Use |
+### Build inputs
+
+| Property | Meaning |
 |---|---|
-| `Platform`, `Architecture`, `Configuration`, `GetContextId()` | Branch on the requested build and identify it in logs. |
-| `ProjectRoot`, `OutputDirectory`, `IntermediateDirectory` | Resolve source, final and generated paths. |
-| `GlobalDefinitions`, `ParallelJobs`, `UseUnityBuild`, `UsePCH`, `UseIncrementalLinking`, `UseDistributedBuild`, `CoordinatorAddress`, `LinkType`, `CodeGeneration` | Read build-wide options. `CodeGenerationSettings` carries instrumentation and link choices. Configure your own target or module in its constructor. |
-| `Toolchain` | May be null. `ToolchainInfo` exposes `Name`, `Version`, `CompilerPath`, `LinkerPath`, `ArchiverPath`, `AssemblerPath`, `SysrootPath`, `SdkRoot`, `SdkVersion`, `SdkPaths` and `Environment`. Hosts supply `ToolchainResolver` or `DefaultToolchainResolver`. |
+| `Platform` | Selected target platform. |
+| `Architecture` | Selected CPU or WebAssembly architecture. |
+| `Configuration` | Requested build configuration. |
+| `GetContextId()` | Return the platform, architecture and configuration as one identifier for logs. |
+| `ProjectRoot` | Base directory for project-relative paths. |
+| `OutputDirectory` | Directory for final outputs. |
+| `IntermediateDirectory` | Directory for generated and intermediate files. |
+| `GlobalDefinitions` | Preprocessor definitions for the build. |
+| `ParallelJobs` | Number of jobs available for parallel execution. |
+| `UseUnityBuild` | Whether source batching is enabled. |
+| `UsePCH` | Whether precompiled headers are allowed. |
+| `UseIncrementalLinking` | Whether incremental linking is requested. |
+| `UseDistributedBuild` | Whether the build requests distributed execution. |
+| `CoordinatorAddress` | Endpoint for the coordinator. |
+| `LinkType` | Selected link mode. |
+| `CodeGeneration` | Instrumentation and linking choices in `CodeGenerationSettings`. |
+| `Toolchain` | Resolved `ToolchainInfo` for this context. May be null. |
+| `ToolchainResolver` | Resolver supplied by the host for this context. |
+| `DefaultToolchainResolver` | Default resolver supplied by the host. |
+
+### ToolchainInfo
+
+| Property | Meaning |
+|---|---|
+| `Name` | Toolchain identifier. |
+| `Version` | Toolchain version. |
+| `CompilerPath` | Path to the compiler. |
+| `LinkerPath` | Path to the linker. |
+| `ArchiverPath` | Path to the archive tool. |
+| `AssemblerPath` | Path to the assembler. |
+| `SysrootPath` | Root directory for target system files. |
+| `SdkRoot` | Root of the selected SDK. |
+| `SdkVersion` | Selected SDK version. |
+| `SdkPaths` | Additional SDK paths. |
+| `Environment` | Environment variables for the toolchain. |
 
 ## Platform extensions
 

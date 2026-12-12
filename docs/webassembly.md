@@ -57,7 +57,9 @@ Targets set `WebAssemblySettings`; the defaults are:
 
 | Setting | Default | Notes |
 |---|---|---|
-| `Threads` | on | `-pthread`; the pool size is `navigator.hardwareConcurrency` unless `ThreadPoolSize` is set |
+| `Threads` | on | Enable pthread support with `-pthread`. |
+| `ThreadPoolSize` | `navigator.hardwareConcurrency` | Override the worker pool size. |
+| `AudioWorklet` | off | Enable Emscripten Audio Worklet support. Requires `Threads`. |
 | `MainOnWorker` | on | `main()` runs on a worker (`PROXY_TO_PTHREAD`) and renders to an `OffscreenCanvas` |
 | `Simd` | on | `-msimd128` |
 | `WebGpu` | on | Dawn's WebGPU bindings (`--use-port=emdawnwebgpu`), `#include <webgpu/webgpu.h>` |
@@ -65,17 +67,39 @@ Targets set `WebAssemblySettings`; the defaults are:
 | `Allocator` | `Mimalloc` | scales with threads; `DlMalloc` or `EmMalloc` are smaller |
 | `Exceptions` | `Wasm` | native WebAssembly exceptions; `JavaScript` or `Disabled` |
 | `InitialMemory` | 64 MB | mimalloc needs at least this much |
-| `AllowMemoryGrowth` / `MaximumMemory` | on / 4 GB | growth with threads slows JavaScript access to memory a little |
-| `HtmlShell` / `ShellFile` | on / PlasmaBuild's page | the page has a canvas `#canvas`, a status line and an output panel |
-| `PreloadFiles` / `EmbedFiles` | none | files or folders packed into `.data` or into the `.wasm`, at `/<name>` or the given path |
-| `Modularize` / `ExportName` | off | an ES module exporting a factory, for embedding in your own page (turn `HtmlShell` off) |
-| `ExportedFunctions` / `ExportedRuntimeMethods` | none | functions and runtime methods callable from JavaScript |
+| `AllowMemoryGrowth` | on | Let memory grow at runtime. With threads this adds overhead to JavaScript memory access. |
+| `MaximumMemory` | 4 GB | Set the growth limit in bytes. |
+| `StackSize` | toolchain default | Set the stack size in bytes. |
+| `HtmlShell` | on | Generate a page with a canvas, status line and output panel. |
+| `ShellFile` | PlasmaBuild’s page | Choose a custom HTML shell. |
+| `PreloadFiles` | none | Package files or folders in a separate `.data` file. |
+| `EmbedFiles` | none | Include files or folders directly in the `.wasm`. |
+| `Modularize` | off | Emit an ES module with a factory for embedding. Turn off `HtmlShell`. |
+| `ExportName` | unset | Choose the name of the exported factory. |
+| `ExportedFunctions` | none | Expose compiled functions to JavaScript. |
+| `ExportedRuntimeMethods` | none | Expose Emscripten runtime methods to JavaScript. |
 | `ShippingLinkTimeOptimization` | on | LTO in Shipping; longer links, faster and smaller code |
 | `Async` | `None` | `Jspi` or `Asyncify`, for programs on the browser's main thread only |
 | `ExtraLinkerFlags` | none | passed last to `em++` |
 
-Modules add JavaScript with `WebAssemblySettings.JsLibraries`, `PreJs`, `PostJs` and `ExportedFunctions`; they reach
-the link of every program that uses the module. Changing any of these files, the shell or a packed file relinks.
+Use `WebAssemblyFile` entries to package files. Changing a packed file, shell or JavaScript input triggers a relink.
+
+### WebAssemblyFile
+
+| Property | Meaning |
+|---|---|
+| `Source` | File or folder to package. |
+| `MountPath` | Optional path in the virtual filesystem. Defaults to `/<name>`. |
+
+### ModuleWebAssemblySettings
+
+| Property | Meaning |
+|---|---|
+| `JsLibraries` | Add JavaScript libraries to every program that links this module. |
+| `PreJs` | Insert JavaScript before the generated code. |
+| `PostJs` | Insert JavaScript after the generated code. |
+| `ExportedFunctions` | Contribute functions to the final program’s export list. |
+| `IsEmpty` | Check whether the module contributes any WebAssembly settings. |
 
 ### The frame loop
 

@@ -4,8 +4,8 @@ Run `plasmabuild --version` to identify the installed build. Use `plasmabuild --
 
 | Global option | Effect |
 |---|---|
-| `-v`, `--verbose` | Print action commands and exception traces. |
-| `-q`, `--quiet` | Keep errors and the final summary. |
+| `-v, --verbose` | Print action commands and exception traces. |
+| `-q, --quiet` | Keep errors and the final summary. |
 | `--no-color` | Disable colour, as does a nonempty `NO_COLOR`. |
 | `--sdk-root PATH` | Set `PLASMA_SDK_ROOT` for rules and child processes for this invocation. |
 
@@ -28,21 +28,28 @@ The older `generate module NAME [-t TYPE] [-p DIR]` and `generate target NAME [-
 
 | Options | Effect |
 |---|---|
-| `-p, --platform NAME`, `-a, --arch ARCH`, `-c, --configuration CONFIG` | Defaults to the host platform and architecture, or the selected platform’s default architecture for cross builds. Development is the default configuration. Choose Debug, Development, Release or Shipping. |
+| `-p, --platform NAME` | Select the target platform. Defaults to the host platform. |
+| `-a, --arch ARCH` | Use the host architecture by default, or the target platform’s default for a cross build. |
+| `-c, --configuration CONFIG` | Choose Debug, Development (default), Release or Shipping. |
 | `-j, --jobs N` | At least 1. Overrides the target job cap. Use 1 to isolate concurrency problems. |
 | `--sequential-targets` | Serialize targets while keeping actions within a target parallel. |
 | `-k, --keep-going` | After errors, continue independent work. The build still fails. |
 | `--monolithic` | Compile library dependencies into one binary in the `_Monolithic` output tree. |
 | `--no-unity` | Compile sources separately for this invocation. |
-| `--distribute`, `--coordinator HOST:PORT` | Use the experimental local coordinator and its embedded agent. Default address `127.0.0.1:5051`. |
+| `--distribute` | Use the experimental local coordinator and embedded agent. |
+| `--coordinator HOST:PORT` | Set the coordinator address. Defaults to `127.0.0.1:5051`. |
 | `--no-cache` | Skip cache reads and writes for stale actions. Current actions still skip. |
-| `--remote-cache URL`, `--remote-cache-read-only` | Restore from a shared HTTP cache. Add the second flag to suppress uploads. |
+| `--remote-cache URL` | Connect to a shared HTTP build cache. |
+| `--remote-cache-read-only` | Allow restores without uploading new outputs. |
 | `--sanitize LIST` | Repeat or comma-separate `address`, `undefined` and `thread`. Check compiler support. |
-| `--lto`, `--coverage` | Enable link-time optimization or coverage instrumentation respectively. Coverage requires a supported Clang or GCC toolchain. |
-| `--pgo generate[=PATH]`, `--pgo use=PATH` | Build an instrumented program, run a representative workload, prepare the profile with your compiler's tools, then rebuild with the profile. |
+| `--lto` | Enable link-time optimization. |
+| `--coverage` | Instrument code for coverage with a supported Clang or GCC toolchain. |
+| `--pgo generate[=PATH]` | Build an instrumented program. Run a representative workload and prepare the profile with your compiler’s tools. |
+| `--pgo use=PATH` | Rebuild using the prepared profile. |
 | `--diagnostics-format FORMAT` | `console` or `visualstudio`. Build also advertises `clang`. |
 | `--emit-events` | Stream JSON Lines events for tools. |
-| `--result-json FILE`, `--trace FILE` | Write status, outputs, counts and diagnostics as JSON or timing events for a Chrome trace viewer. |
+| `--result-json FILE` | Write status, outputs, counts and diagnostics as JSON. |
+| `--trace FILE` | Write timing events for a Chrome trace viewer. |
 
 `clean [TARGET]` accepts `-p, --platform` and `-c, --configuration`. Omitted filters match all. A named target narrows cleanup to its intermediates and link outputs. **`clean --all` removes the entire Intermediate and Binaries trees**, as does an unfiltered clean without a target. The per-user cache is separate.
 
@@ -57,9 +64,13 @@ The older `generate module NAME [-t TYPE] [-p DIR]` and `generate target NAME [-
 
 Run `generate list [--json]` to check generator availability, filenames and command arguments. Use `generate project -t Hello -i vs2022` for one target or `generate workspace -w Hello -i vs2026` for a workspace. Long options are `--target`, `--workspace` and `--ide`.
 
+Visual Studio supporting files go under `Intermediate/ProjectFiles`.
+
 | IDE | Open |
 |---|---|
-| `vs2019`, `vs2022` (default), `vs2026` | The generated `.sln` or, for 2026, `.slnx`. Supporting files go under `Intermediate/ProjectFiles`. |
+| `vs2019` | Open the generated `.sln` in Visual Studio 2019. |
+| `vs2022` (default) | Open the generated `.sln` in Visual Studio 2022. |
+| `vs2026` | Open the generated `.slnx` in Visual Studio 2026. |
 | `vscode` | The `.code-workspace` file and merged `.vscode` settings. |
 | `rider` | `CMakeLists.txt` for indexing. Build and run targets call PlasmaBuild. |
 | `cmake` | `CMakeLists.txt` for native CMake builds. Choose one CMake generator per directory. |

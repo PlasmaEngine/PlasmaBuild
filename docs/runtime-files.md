@@ -23,4 +23,14 @@ Sources may be absolute or relative to the project root. Supply destinations rel
 | `AddGlob("Data/*.txt", "Data")` | Files matching a pattern. |
 | `Add("GreetingModule")` | A module by name. Use a compile dependency if your code includes its headers. |
 
-The `Files` collection holds `RuntimeFile` records with `Kind` (File, Directory or Glob), `Source` and `Destination`. For generated inputs, see [build steps](build-steps.md). For mobile packages, see [packaging settings](platform-settings.md).
+The `Files` collection holds `RuntimeFile` records.
+
+### RuntimeFile
+
+| Property | Meaning |
+|---|---|
+| `Kind` | Select a File, Directory or Glob input. |
+| `Source` | Specify an absolute path or one relative to the project root. |
+| `Destination` | Set the destination relative to the output directory. |
+
+For generated inputs, see [build steps](build-steps.md). For mobile packages, see [packaging settings](platform-settings.md).

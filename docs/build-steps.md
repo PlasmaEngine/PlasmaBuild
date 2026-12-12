@@ -29,14 +29,32 @@ Run `plasmabuild build Hello` and check `Binaries/Runtime.json`. Run `plasmabuil
 | `Description` | The text shown while the step runs. Required. |
 | `Command` | The command line. Required. It is also part of the up-to-date check, so changing it runs the step again. |
 | `ManagedAction` | C# code to run instead of starting a process. |
-| `Inputs`, `Outputs` | The files the step reads and writes. A newer input or a missing output runs the step again. |
-| `WorkingDirectory`, `Environment` | Where the command runs, and extra environment variables. |
+| `Inputs` | List files read by the step. A newer input triggers another run. |
+| `Outputs` | List generated files. Missing outputs trigger another run. |
+| `WorkingDirectory` | Set the directory in which the command runs. |
+| `Environment` | Supply extra environment variables to the command. |
 | `ContinueOnError` | Carry on with the build when the step fails. |
 
 A pre-build step that generates source files should list them as outputs. They can then be compiled in the same build, and only the actions that use them run again when the step does.
 
 ## Run managed code
 
-For in-process work, set `ManagedAction` to a callback taking a `BuildStepContext` (working directory and environment) and a cancellation token. Keep `Command` as a stable identifier. Return a task with `BuildStepResult.Succeeded()` or `BuildStepResult.Failed(message)`. Results expose `Success`, `ExitCode`, `StandardOutput` and `StandardError`.
+For in-process work, set `ManagedAction` to a callback taking a `BuildStepContext` (working directory and environment) and a cancellation token. Keep `Command` as a stable identifier. Return a task with `BuildStepResult.Succeeded()` or `BuildStepResult.Failed(message)`.
+
+### BuildStepContext
+
+| Property | Meaning |
+|---|---|
+| `WorkingDirectory` | Directory in which the step runs. |
+| `Environment` | Environment variables available to the callback. |
+
+### BuildStepResult
+
+| Property | Meaning |
+|---|---|
+| `Success` | Whether the step succeeded. |
+| `ExitCode` | Numeric result of the step. |
+| `StandardOutput` | Text produced on standard output. |
+| `StandardError` | Text produced on standard error. |
 
 For a simple copy beside the executable, use [runtime files](runtime-files.md).

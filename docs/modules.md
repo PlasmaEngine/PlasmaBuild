@@ -77,30 +77,81 @@ The next step is optional. [Give Greeting its own library target](targets.md#cre
 
 ## ModuleRules
 
-The class name supplies `Name`, and the loader sets `RuleFilePath`. Use [Context](build-context.md) to adapt a rule to a build.
+### Sources and dependencies
 
 | Property | Meaning |
 |---|---|
-| `Type`, `Language` | `ModuleType` is Runtime (default), Editor, ThirdParty, Plugin or Test. `ModuleLanguage` is Cpp or CSharp. |
-| `Enabled`, `DisabledReason` | Exclude this module for a context and explain why. Targets have the same pair. |
-| `SourceDirectory`, `AdditionalSourceDirectories` | Project-relative module root and extra source roots. |
-| `PublicDependencies`, `PrivateDependencies` | Use `PublicDependencies.Add("CoreModule")` if the module's headers expose Core. Use private dependencies for implementation details. |
-| `PublicIncludePaths`, `PrivateIncludePaths`, `IncludePaths` | Add module-relative folders. The last property reads the combined list. |
-| `PublicDefinitions`, `PrivateDefinitions`, `ForcedIncludes` | Add definitions such as `USE_LOG=1` and headers to include in every translation unit. |
-| `PublicLibraries`, `PrivateLibraries`, `PublicSystemLibraries`, `PublicFrameworks` | Link libraries, system names and Apple frameworks. Public settings propagate to consumers. |
-| `GeneratedOutputType`, `ExportsSymbols` | Select Default, StaticLibrary or SharedLibrary for generated projects and indicate symbol export. |
-| `CppStandard`, `CStandard` | Cpp14, Cpp17, Cpp20, Cpp23 or Latest. C uses C11, C17 (default), C23 or Latest. |
-| `WarningLevel`, `TreatWarningsAsErrors` | Off, Level1 through Level4 or EnableAll. These two and `CppStandard` inherit target defaults unless explicitly set. `IsWarningLevelSet`, `IsTreatWarningsAsErrorsSet` and `IsCppStandardSet` identify overrides. `ModuleLanguageSettings.Resolve(module, target)` returns the effective values. |
-| `EnableExceptions`, `EnableRTTI`, `OptimizeCode` | Exceptions and RTTI start enabled. Override optimization with Disabled, Debug, Development, Shipping, Size or SizeAndSpeed. |
-| `PCHUsage`, `PrecompiledHeaderFile`, `SharedPCHHeaderFile` | UseExplicitOrShared or UseSharedPCHs permits a PCH. Supply a real header path. The explicit path wins. None or NoPCHs disables it. |
-| `UseUnityBuild`, `UnityBuildExclusions` | Inherit the target setting or override per module. List sources that need individual compilation. |
-| `AdditionalCompilerFlags`, `AdditionalLinkerFlags` | Append tool-specific arguments. Guard them by platform. |
-| `AssemblySources`, `CollectAssemblySources`, `AdditionalAssemblerFlags`, `HasAssemblySources` | List module-relative assembly files or opt into discovery. Use `.asm` on Windows and `.s` or preprocessed `.S` with Unix drivers. Supply assembler defines separately. The last property reports whether assembly was requested. |
-| `RuntimeDependencies` | Add module names or stage files with [runtime dependencies](runtime-files.md). |
-| `WebAssemblySettings` | `ModuleWebAssemblySettings` contributes `JsLibraries`, `PreJs`, `PostJs` and `ExportedFunctions` to the final link. `IsEmpty` checks these lists. |
+| `Name` | Module class name, including the Module suffix. |
+| `RuleFilePath` | Path to the rule file supplied by the loader. |
+| `Type` | Choose Runtime (default), Editor, ThirdParty, Plugin or Test. |
+| `Language` | Choose Cpp or CSharp. |
+| `Enabled` | Set to false to exclude this module from a build context. |
+| `DisabledReason` | Explain why this module is unavailable. |
+| `SourceDirectory` | Set the module source root relative to the project root. |
+| `AdditionalSourceDirectories` | Include extra source roots in this module. |
+| `PublicDependencies` | List modules required by public headers. Their settings propagate to consumers. |
+| `PrivateDependencies` | List modules needed only by this implementation. |
+| `RuntimeDependencies` | Declare modules or [files to stage](runtime-files.md) at runtime. |
+| `PublicIncludePaths` | Add module-relative include directories visible to consumers. |
+| `PrivateIncludePaths` | Add module-relative include directories used only by this module. |
+| `IncludePaths` | Read the combined list of include directories. |
+| `PublicDefinitions` | Define preprocessor symbols for this module and its consumers. |
+| `PrivateDefinitions` | Define symbols for this module alone. |
+| `ForcedIncludes` | Include the specified headers in every translation unit. |
+| `PublicLibraries` | Link libraries required by this module and its consumers. |
+| `PrivateLibraries` | Link libraries used only by this implementation. |
+| `PublicSystemLibraries` | Link system libraries by name. |
+| `PublicFrameworks` | Link Apple frameworks required by consumers. |
+| `GeneratedOutputType` | Choose Default, StaticLibrary or SharedLibrary for generated projects. |
+| `ExportsSymbols` | Indicate whether this module exports symbols. |
 
-See [native build performance](build-performance.md) for PCH usage and unity exclusions.
+### Compilation
+
+| Property | Meaning |
+|---|---|
+| `CppStandard` | Choose Cpp14, Cpp17, Cpp20, Cpp23 or Latest. Inherits the target default. |
+| `CStandard` | Choose C11, C17 (default), C23 or Latest. |
+| `WarningLevel` | Choose Off, Level1 through Level4 or EnableAll. Inherits the target default. |
+| `TreatWarningsAsErrors` | Override the target’s policy for warnings. |
+| `IsCppStandardSet` | Check whether the module overrides the C++ standard. |
+| `IsWarningLevelSet` | Check whether the module overrides the warning level. |
+| `IsTreatWarningsAsErrorsSet` | Check whether the module overrides the warnings-as-errors policy. |
+| `EnableExceptions` | Enable C++ exceptions. On by default. |
+| `EnableRTTI` | Enable runtime type information. On by default. |
+| `OptimizeCode` | Choose Disabled, Debug, Development, Shipping, Size or SizeAndSpeed. |
+| `PCHUsage` | Allow precompiled headers with UseExplicitOrShared or UseSharedPCHs. Disable them with None or NoPCHs. |
+| `PrecompiledHeaderFile` | Specify the header to precompile for this module. |
+| `SharedPCHHeaderFile` | Supply the fallback when no explicit header is set. |
+| `UseUnityBuild` | Override the target’s unity build setting. |
+| `UnityBuildExclusions` | List source files that must compile individually. |
+| `AdditionalCompilerFlags` | Append compiler arguments for the selected toolchain. |
+| `AdditionalLinkerFlags` | Append linker arguments for the selected toolchain. |
+| `AssemblySources` | List module-relative assembly files. |
+| `CollectAssemblySources` | Discover assembly sources automatically. |
+| `AdditionalAssemblerFlags` | Supply assembler arguments, including assembler-specific defines. |
+| `HasAssemblySources` | Check whether assembly inputs were requested. |
+| `WebAssemblySettings` | Contribute JavaScript and exports to the [WebAssembly link](webassembly.md#settings). |
+
+Read the effective language defaults with `ModuleLanguageSettings.Resolve(module, target)`. See [native build performance](build-performance.md) for PCH and unity examples.
 
 ## Generated project settings
 
-In Visual Studio projects, `IsCSharpProject` follows `Language`. Set `CSharpVersion` (CSharp10 through CSharp14 or Latest), `TargetFramework` (Net60 through Net90, Net100, NetStandard20 or NetStandard21), `PackageReferences` (`Name/Version`), `AssemblyReferences`, `EnableNullable` and `ImplicitUsings`. Supply your own C# sources. For Qt integration use `UseQt(QtVersion.Qt6, "Core", "Widgets")`, `QtVersion` (None, Qt5, Qt6), `QtModules`, `QtPath`, `EnableMoc`, `EnableUic` and `EnableRcc`. `IsQtProject` follows the Qt version. These settings describe generated projects. The Windows Workbench itself uses PlasmaUI.
+| Property | Meaning |
+|---|---|
+| `IsCSharpProject` | Check whether the module language is CSharp. |
+| `CSharpVersion` | Choose CSharp10 through CSharp14 or Latest. |
+| `TargetFramework` | Choose Net60 through Net90, Net100, NetStandard20 or NetStandard21. |
+| `PackageReferences` | Add package references in `Name/Version` format. |
+| `AssemblyReferences` | Add assembly references to the generated project. |
+| `EnableNullable` | Enable nullable reference types. |
+| `ImplicitUsings` | Enable implicit C# namespace imports. |
+| `UseQt()` | Configure Qt, for example `UseQt(QtVersion.Qt6, "Core", "Widgets")`. |
+| `QtVersion` | Choose None, Qt5 or Qt6. |
+| `QtModules` | Select the Qt libraries to use. |
+| `QtPath` | Set the Qt installation path. |
+| `EnableMoc` | Enable Qt’s meta-object compiler. |
+| `EnableUic` | Enable Qt’s user interface compiler. |
+| `EnableRcc` | Enable Qt’s resource compiler. |
+| `IsQtProject` | Check whether Qt is configured. |
+
+These settings describe generated Visual Studio projects. Supply your own C# sources. The Windows Workbench uses PlasmaUI.

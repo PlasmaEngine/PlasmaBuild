@@ -86,7 +86,9 @@ See [SDK selection](sdks.md) for compiler and emsdk paths, [device builds](devic
 | `PLASMABUILD_PLATFORM_PATH` | Extra folders to search for platform plugins. |
 | `PLASMABUILD_WINDOWS_COMPILER` | Set to `clang-cl` to build Windows targets with Clang. |
 | `PLASMABUILD_ANDROID_*` | Android package format and signing. See [Android](platforms.md#android-experimental). |
-| `CXX`, `CC`, `AR` | The compiler and archiver on Linux and FreeBSD. |
+| `CXX` | Select the C++ compiler on Linux and FreeBSD. |
+| `CC` | Select the C compiler on Linux and FreeBSD. |
+| `AR` | Select the archiver on Linux and FreeBSD. |
 | `NO_COLOR` | Turns off coloured output. |
 
 ## Report a problem

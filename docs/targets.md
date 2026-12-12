@@ -45,24 +45,80 @@ To build on another platform, add it to `SupportedPlatforms` in **both** targets
 
 ## TargetRules
 
-`Name` comes from the class. The loader sets `RuleFilePath`. `Platform` reads the [build context](build-context.md). Use `Enabled` and `DisabledReason` to exclude a target for a particular context and explain why.
+### Output and platforms
 
 | Property | Meaning |
 |---|---|
-| `Type`, `SupportedPlatforms` | Executable, StaticLibrary, SharedLibrary or HeaderOnly. Clear the default list before adding an explicit allowlist. |
-| `ExtraModules`, `LaunchModuleName` | Include modules and identify the entry module. The executable still needs an entry point. |
-| `TargetDependencies`, `OptionalTargetDependencies`, `RuntimeTargets` | Build required dependencies first, include available optional dependencies and name runtime children such as helper programs. |
-| `InferTargetDependencies`, `InferredTargetDependencies` | By default, module references can add library targets. Inspect each `InferredTargetDependency` via `TargetName`, `DependentModule`, `Module` and `Reason`. Turn inference off to list dependencies manually. |
-| `LinkType`, `IsMonolithic`, `HostExecutable` | Default follows context for executables. Monolithic folds library modules into the binary. Modular keeps separate links. A library can name its monolithic host for symbol imports. |
-| `OutputName`, `OutputDirectory`, `RuntimeDependencies` | Override the artifact name or directory and declare runtime files or modules. |
-| `GlobalDefinitions`, `DefaultCppStandard`, `DefaultWarningLevel`, `DefaultTreatWarningsAsErrors` | Set target-wide defines and module defaults (Cpp20, Level4, false). |
-| `UseUnityBuild`, `UseAdaptiveUnityBuild`, `UsePCHFiles`, `UseIncrementalLinking` | Enabled by default. Adaptive unity keeps Git changes out of batches. Toolchain support varies. |
-| `MaxParallelActions`, `EnableDistributedBuild` | Cap jobs or opt into the local coordinator by default. |
-| `GenerateDebugInfo`, `EnableLTO`, `HideSymbolsByDefault`, `WriteSoname` | Request debug info, link optimization, hidden visibility or a shared library SONAME (Linux, FreeBSD and Android). |
-| `Sanitizers`, `EnableCoverage` | Combine supported Address, Undefined or Thread flags, or enable coverage. Check PB1011 for incompatible settings. |
-| `ProfileGuidedOptimization`, `ProfileGuidedOptimizationProfile` | Choose None, Generate or Use and set a profile path. `GetCodeGenerationSettings()` collects target code generation choices. |
-| `UsePlatformDefaults`, `Packaging` | Apply registered platform defaults and configure packaging. |
-| `PreBuildSteps`, `PostBuildSteps` | Add ordered custom work around the build. |
+| `Type` | Select Executable (default), StaticLibrary, SharedLibrary or HeaderOnly. |
+| `SupportedPlatforms` | List the platforms this target can build for. Clear the defaults before adding an explicit allowlist. |
+| `Name` | Target name derived from the class name. |
+| `RuleFilePath` | Path to the file that declared this target, supplied by the loader. |
+| `Platform` | Target platform from the [build context](build-context.md). |
+| `Enabled` | Set to false to exclude this target in the current context. |
+| `DisabledReason` | Explain why the target is unavailable. |
+| `OutputName` | Override the binary name. |
+| `OutputDirectory` | Override the folder for the final output. |
+| `UsePlatformDefaults` | Apply defaults registered by the selected platform. |
+| `WindowsSettings` | Configure the Windows subsystem and C runtime. |
+| `MacSettings` | Configure macOS bundles and universal binaries. |
+| `WebAssemblySettings` | Configure browser output and Emscripten options. |
+| `AndroidMinSdkVersion` | Set the minimum Android SDK level for this target. |
+| `Packaging` | Configure package contents and metadata. |
 
+### Modules and dependencies
+
+| Property | Meaning |
+|---|---|
+| `ExtraModules` | List module class names to compile into this target. |
+| `LaunchModuleName` | Identify the module containing the program entry point. |
+| `TargetDependencies` | List targets that must build first. |
+| `OptionalTargetDependencies` | Build these targets first when present and enabled. |
+| `RuntimeTargets` | Include child programs in generated workspaces. |
+| `RuntimeDependencies` | Declare [files to stage](runtime-files.md) or modules needed at runtime. |
+| `InferTargetDependencies` | Allow module references to add library targets automatically. Enabled by default. |
+| `InferredTargetDependencies` | Inspect the library dependencies discovered from module references. |
+| `LinkType` | Choose Default, Monolithic or Modular. Default follows the context for executables. |
+| `IsMonolithic` | Check whether the target links its library modules into a single binary. |
+| `HostExecutable` | Name the monolithic host from which a library imports symbols. |
+
+### Compiler and linker settings
+
+| Property | Meaning |
+|---|---|
+| `GlobalDefinitions` | Apply preprocessor definitions to every module in this target. |
+| `DefaultCppStandard` | Set the C++ standard inherited by modules. Defaults to Cpp20. |
+| `DefaultWarningLevel` | Set the inherited warning level. Defaults to Level4. |
+| `DefaultTreatWarningsAsErrors` | Treat warnings as errors unless a module overrides this. Defaults to false. |
+| `UseUnityBuild` | Combine source files into batches. Enabled by default. |
+| `UseAdaptiveUnityBuild` | Keep files changed in Git out of unity batches. Enabled by default. |
+| `UsePCHFiles` | Allow precompiled headers. Enabled by default. |
+| `UseIncrementalLinking` | Request incremental linking where supported. Release and Shipping link without it. |
+| `GenerateDebugInfo` | Request debug symbols. Enabled by default. |
+| `EnableLTO` | Enable link-time optimization. |
+| `HideSymbolsByDefault` | Request hidden symbol visibility on supported platforms. |
+| `WriteSoname` | Write a shared library SONAME on Linux, FreeBSD or Android. |
+| `Sanitizers` | Select supported Address, Undefined or Thread instrumentation. See PB1011 for incompatible settings. |
+| `EnableCoverage` | Request coverage instrumentation from a supported compiler. |
+| `ProfileGuidedOptimization` | Choose None, Generate or Use. |
+| `ProfileGuidedOptimizationProfile` | Set the path to the profiling data. |
+| `GetCodeGenerationSettings()` | Collect the effective code generation options. |
+
+### Execution
+
+| Property | Meaning |
+|---|---|
+| `MaxParallelActions` | Limit concurrent actions for this target. |
+| `EnableDistributedBuild` | Opt into the experimental local coordinator by default. |
+| `PreBuildSteps` | Run ordered commands before building the target. |
+| `PostBuildSteps` | Run ordered commands after building the target. |
+
+### InferredTargetDependency
+
+| Property | Meaning |
+|---|---|
+| `TargetName` | Name of the library target added to the build. |
+| `DependentModule` | Module that needs the dependency. |
+| `Module` | Module provided by the library. |
+| `Reason` | Explanation of how PlasmaBuild inferred this dependency. |
 
 For worked examples, see [build steps](build-steps.md), [runtime files](runtime-files.md) and [platform and packaging settings](platform-settings.md).

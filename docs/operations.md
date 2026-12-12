@@ -16,13 +16,18 @@ Use `PlasmaBuildUI.exe --help` for the installed options. To capture the Project
 
 | Option | Values or effect |
 |---|---|
-| `--settings DIR`, `--theme NAME` | Override the default `%APPDATA%\PlasmaBuildUI\Settings.json` location with a folder and select dark, light or system. |
-| `--screen NAME`, `--select NAME` | Open start, build, project, coordinator or settings. Select a workspace, target or module on Project. |
+| `--settings DIR` | Use a settings folder instead of the default `%APPDATA%\PlasmaBuildUI` containing `Settings.json`. |
+| `--theme NAME` | Choose dark, light or system. |
+| `--screen NAME` | Open start, build, project, coordinator or settings. |
+| `--select NAME` | Select a workspace, target or module on Project. |
 | `--show NAME` | Open ide, generate, generating, newmodule, newtarget, newworkspace, newproject, palette, problems, actions, output or history. |
 | `--run OPERATION` | Actually build, rebuild, clean or generate the selected project files, including in screenshot mode. |
-| `--replay FILE`, `--pace MS` | Replay a saved build log with a delay between lines (default 4 ms). |
+| `--replay FILE` | Replay a saved build log. |
+| `--pace MS` | Set the delay between log lines. Defaults to 4 ms. |
 | `--coordinator-status FILE` | Read captured `coordinator status --json` output. |
-| `--screenshot FILE`, `--size WIDTHxHEIGHT`, `--after MS` | Save a PNG and quit. Default size is 1440x900. Delay capture after reading rules. |
+| `--screenshot FILE` | Save a PNG and quit. |
+| `--size WIDTHxHEIGHT` | Set the capture size. Defaults to 1440x900. |
+| `--after MS` | Delay capture after reading rules. |
 
 ## Related guides
 
