@@ -37,6 +37,10 @@
 
 ## Quick Start
 
+The Windows and Linux release binaries are self-contained. Install a native compiler. Use the .NET 10 SDK for source builds, .NET tool installation or plugin development. On Windows install Visual Studio 2022 or later with Desktop development with C++ and the Windows SDK. On Linux install Clang or GCC with development headers.
+
+The [CLI reference](docs/cli.md), [rule API](docs/rule-reference.md), [Workbench, platforms and services](docs/operations.md) and [diagnostic index](docs/diagnostics.md) cover the steps after your first build.
+
 ### Installing PlasmaBuild
 
 Each release publishes these packages, with a `SHA256SUMS.txt`, on the [GitHub releases page](https://github.com/PlasmaEngine/PlasmaBuild/releases):
@@ -54,19 +58,22 @@ There are no macOS packages yet; on a Mac, build PlasmaBuild from source (below)
 Install the .NET tool from a downloaded package, or from a NuGet feed that has it:
 
 ```powershell
-dotnet tool install --global PlasmaBuild.CLI --add-source <folder with the .nupkg>
+# From the folder containing the downloaded CLI package
+dotnet tool install --global PlasmaBuild.CLI --add-source .
 ```
+
+The Windows installer defaults to `%LOCALAPPDATA%\Programs\PlasmaBuild`. For the ZIP add the extracted directory to `PATH` and set `PLASMA_BUILD_DIR` to it. On Linux the default installation goes under `${XDG_DATA_HOME:-$HOME/.local/share}/PlasmaBuild` with a link in `~/.local/bin`. The script updates shell profiles unless you use `--no-modify-path`. In that case add the link directory to `PATH` yourself. Use the same `--prefix` and `--bin-dir` when uninstalling a custom installation. Open a fresh terminal and run `plasmabuild --version`, `plasmabuild info` and `plasmabuild platforms list`.
 
 ### Building PlasmaBuild
 
 ```powershell
-# Build and test (PlasmaBuild.CrossPlatform.slnf leaves out the Windows-only projects)
-dotnet build PlasmaBuild.sln
-dotnet test PlasmaBuild.sln
+# From the repository root, without Windows-only projects
+dotnet build PlasmaBuild.CrossPlatform.slnf
+dotnet test PlasmaBuild.CrossPlatform.slnf
 
 # Install your build as a global tool
 dotnet pack src/PlasmaBuild.CLI -o ./artifacts
-dotnet tool install --global --add-source ./artifacts PlasmaBuild.CLI --prerelease
+dotnet tool install --global --add-source ./artifacts PlasmaBuild.CLI
 ```
 
 `plasmabuild --version` prints the version, which is defined once, in `Directory.Build.props` (`VersionPrefix` and `VersionSuffix`); see [Releases](#releases).
@@ -83,64 +90,31 @@ The portable Windows ZIP also includes `PlasmaBuildUI.exe` (PlasmaUI is linked s
 
 ### Creating a New Project
 
-```powershell
-# Generate a new target
-plasmabuild generate target MyGame --type Game
+From a folder where you want a new project, run
 
-# Generate a new module
-plasmabuild generate module Core --type Runtime
-
-# Build the project
-plasmabuild build
+```shell
+plasmabuild create project Hello --template console
+cd Hello
 ```
 
-### Example Target File (`MyGame.target.cs`)
+The console and game templates create a module, target and workspace. **Append an entry point** to `Source/Hello/Private/Hello.cpp` before building. Without it the linker reports a missing `main` or LNK1561.
 
-```csharp
-using PlasmaBuild.Core.Configuration;
-using PlasmaBuild.Core.Rules;
-
-public class MyGameTarget : TargetRules
-{
-    public MyGameTarget()
-    {
-        Name = "MyGame";
-        Type = TargetType.Game;
-        
-        SupportedPlatforms.Add(TargetPlatform.Windows);
-        SupportedPlatforms.Add(TargetPlatform.Linux);
-        
-        bUsePCH = true;
-        bUseUnityBuilds = true;
-        
-        ExtraModules.Add("Core");
-        ExtraModules.Add("Game");
-    }
-}
+```cpp
+#include <cstdio>
+int main() { std::puts("Hello from PlasmaBuild"); return 0; }
 ```
 
-### Example Module File (`Core.module.cs`)
+The generated target lists Windows only. For Linux, add `SupportedPlatforms.Add(TargetPlatform.Linux);` after the Windows entry in `Hello.target.cs`. Use `TargetPlatform.FreeBSD` or `TargetPlatform.Mac` for those hosts.
 
-```csharp
-using PlasmaBuild.Core.Configuration;
-using PlasmaBuild.Core.Rules;
-
-public class CoreModule : ModuleRules
-{
-    public CoreModule()
-    {
-        Name = "Core";
-        Type = ModuleType.Runtime;
-        
-        PublicIncludePaths.Add("Public");
-        PrivateIncludePaths.Add("Private");
-        
-        PublicDependencyModules.Add("Engine");
-        
-        CppStandard = CppStandard.Cpp20;
-    }
-}
+```shell
+plasmabuild build Hello
+plasmabuild run Hello
+plasmabuild build Hello
+plasmabuild explain Hello
+plasmabuild generate compile-commands --target Hello
 ```
+
+Look for `Hello from PlasmaBuild`, then zero compiled and linked actions on the second build. The default Windows x64 Development executable is `Binaries/Windows_Development/Hello.exe`. The last command writes `compile_commands.json`. On Windows, run `plasmabuild generate project --ide vs2022 --target Hello` and open `Hello.sln`. See the [rule examples](docs/rule-reference.md) to extend the generated files.
 
 ## CLI Commands
 
@@ -149,7 +123,7 @@ public class CoreModule : ModuleRules
 | `plasmabuild build [target]` | Build a target (`--keep-going`, `--dry-run`, `--result-json`, `--trace`, `--no-cache`) |
 | `plasmabuild rebuild [target]` | Clean and rebuild |
 | `plasmabuild clean [target]` | Clean build outputs |
-| `plasmabuild run [target]` | Build and launch a target for the host platform |
+| `plasmabuild run [target]` | Launch an existing build on the host or a supported device |
 | `plasmabuild deploy [target]` | Deploy a build (`--output` copies a host build) |
 | `plasmabuild explain [target]` | Show which actions would run and why, without building |
 | `plasmabuild generate project` / `generate workspace` | Generate IDE project files (`--ide vs2022`, `vs2026`, `rider`, `vscode`, `cmake`, `xcode`) |
@@ -164,7 +138,7 @@ public class CoreModule : ModuleRules
 | `plasmabuild agent start` | Report that remote build agents are not available yet |
 | `plasmabuild info` | Show system and toolchain information |
 
-The global options `--verbose`, `--quiet` and `--no-color` apply to every command.
+The global options `--verbose`, `--quiet`, `--no-color` and `--sdk-root` apply to every command.
 
 ### Build Options
 
@@ -235,73 +209,22 @@ PlasmaBuild/
 
 ## Distributed Builds (PlasmaBuildNet)
 
-PlasmaBuildNet enables distributing build actions across multiple machines for faster builds.
-
-### Starting the Coordinator
-
-```powershell
-# Start on the main machine
-plasmabuild coordinator start --port 5051
-
-# With Redis for state persistence
-plasmabuild coordinator start --redis localhost:6379
-```
-
-### Starting Agents
-
-Remote build agents are not implemented yet: `plasmabuild agent start` reports that the capability is unavailable, and the coordinator runs actions on its embedded local agent. The command will take this form:
-
-```powershell
-# On each build machine
-plasmabuild agent start --coordinator 192.168.1.100:5051 --jobs 16
-```
-
-### Building with Distribution
-
-```powershell
-plasmabuild build MyGame --distribute --coordinator 192.168.1.100:5051
-```
+The experimental coordinator runs an embedded agent on this computer. Start `plasmabuild coordinator start --dashboard` in one terminal. In another, check `plasmabuild coordinator status`, then run `plasmabuild build Hello --distribute` from the project. Open http://127.0.0.1:5172/ and stop the coordinator with Ctrl+C. Separate remote agents are unavailable. For sharing outputs between machines use the [HTTP cache](docs/operations.md#local-and-shared-cache).
 
 ## Configuration
 
-### Module Properties
-
-| Property | Description |
-|----------|-------------|
-| `Name` | Module name |
-| `Type` | ModuleType (Runtime, Developer, Editor, ThirdParty) |
-| `PCHUsage` | Precompiled header mode |
-| `CppStandard` | C++ standard (Cpp17, Cpp20, Cpp23) |
-| `PublicIncludePaths` | Public include directories |
-| `PrivateIncludePaths` | Private include directories |
-| `PublicDependencyModules` | Public module dependencies |
-| `PrivateDependencyModules` | Private module dependencies |
-| `PublicDefinitions` | Public preprocessor defines |
-| `PublicSystemLibraries` | System libraries to link |
-
-### Target Properties
-
-| Property | Description |
-|----------|-------------|
-| `Name` | Target name |
-| `Type` | TargetType (Game, Editor, Client, Server, Program) |
-| `SupportedPlatforms` | Platforms to build for |
-| `SupportedConfigurations` | Build configurations |
-| `bUsePCH` | Enable precompiled headers |
-| `bUseUnityBuilds` | Enable unity builds |
-| `bUseLTO` | Enable link-time optimization |
-| `ExtraModules` | Modules to include |
+See the [rule API reference](docs/rule-reference.md) for `ModuleRules`, `TargetRules`, `WorkspaceRules`, `BuildContext`, build steps, packaging, `plasmabuild.json` and `.plasmabuildignore`. The [operations guide](docs/operations.md) covers environment variables and SDK selection.
 
 ## Build Configurations
 
 - **Debug**: Full debugging, no optimizations
 - **Development**: Debugging + optimizations
 - **Release**: Full optimizations (`NDEBUG`), for testing before Shipping
-- **Shipping**: Maximum optimizations, no debugging
+- **Shipping**: Optimized for distribution. Debug information depends on toolchain and target settings.
 
 ## Documentation
 
-The documentation site is `docs/index.html`; Markdown pages in `docs/` (such as the [build performance notes](docs/build-performance.md)) become pages of the site. Build the site, with the XML API documentation, into `artifacts/docs-site`:
+The documentation site is [docs/index.html](docs/index.html); Markdown pages in `docs/` (such as the [build performance notes](docs/build-performance.md)) become pages of the site. Build the site, with the XML API documentation, into `artifacts/docs-site`:
 
 ```bash
 dotnet build PlasmaBuild.CrossPlatform.slnf --configuration Release
@@ -365,7 +288,7 @@ On Linux and macOS, `scripts/sync-engine.sh --engine-path PATH [--ref REF] [--wh
 
 ## Requirements
 
-- .NET 10.0 SDK
+- .NET 10 SDK for source builds, .NET tool installation or plugin development
 - For Windows builds: Visual Studio 2022 or later with the C++ workload
 - For Linux and FreeBSD builds: Clang 15+ or GCC
 - For Android builds: Android NDK r25+

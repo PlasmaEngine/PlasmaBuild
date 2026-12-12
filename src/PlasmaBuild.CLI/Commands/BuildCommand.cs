@@ -29,7 +29,7 @@ public static class BuildCommand
     /// </summary>
     public static Command Create()
     {
-        var command = new Command("build", "Build a target or module");
+        var command = new Command("build", "Build a target and its dependencies");
         
         var targetArgument = new Argument<string?>(
             "target",
@@ -47,7 +47,7 @@ public static class BuildCommand
         
         var archOption = new Option<string?>(
             ["--arch", "-a"],
-            "Target architecture (x64, x86, ARM64, Wasm32)");
+            "Target architecture (x64, x86, ARM64, ARMv7, Wasm32; see platforms list)");
         
         var jobsOption = new Option<int?>(
             ["--jobs", "-j"],
@@ -59,7 +59,7 @@ public static class BuildCommand
         
         var distributeOption = new Option<bool>(
             "--distribute",
-            "Use distributed build");
+            "Use the local coordinator's embedded agent");
 
         var diagnosticsFormatOption = new Option<string>(
             "--diagnostics-format",
@@ -68,7 +68,7 @@ public static class BuildCommand
         
         var coordinatorOption = new Option<string?>(
             "--coordinator",
-            "Coordinator address for distributed builds");
+            "Local coordinator address (default: 127.0.0.1:5051)");
 
         var emitEventsOption = new Option<bool>(
             "--emit-events",

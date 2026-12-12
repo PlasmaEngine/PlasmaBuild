@@ -55,7 +55,7 @@ public static class CoordinatorCommand
 
         var redisOption = new Option<string?>(
             "--redis",
-            "Redis connection string for distributed state");
+            "Reserved option. The value is displayed and storage remains local. Omit credentials.");
 
         var casPathOption = new Option<string?>(
             "--cas-path",
@@ -432,7 +432,7 @@ public static class CoordinatorCommand
 
     private static Cmd CreateStopCommand()
     {
-        var command = new Cmd("stop", "Stop the coordinator");
+        var command = new Cmd("stop", "Show how to stop the coordinator with Ctrl+C");
 
         command.SetHandler((context) =>
         {

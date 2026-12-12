@@ -100,7 +100,7 @@ public static partial class CreateCommand
 
     private static Command CreateProjectCommand()
     {
-        var command = new Command("project", "Create a complete starter project");
+        var command = new Command("project", "Create a project skeleton (add main to console and game projects before building)");
         var name = new Argument<string>("name");
         var path = new Option<string?>(["--path", "-p"], "Parent directory");
         var template = new Option<string>("--template", () => "console", "Project template (empty, console, game, library)");
