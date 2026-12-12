@@ -26,8 +26,11 @@ The version comes from `emscripten-version.txt`, or from `emcc --version` when a
 git clone https://github.com/emscripten-core/emsdk.git C:\emsdk
 C:\emsdk\emsdk install latest
 C:\emsdk\emsdk activate latest
+$env:EMSDK = "C:\emsdk"
 plasmabuild build MyGame --platform WebAssembly -c Development
 ```
+
+Run the build command from an existing project. If its target restricts platforms, add `SupportedPlatforms.Add(TargetPlatform.WebAssembly);` to its constructor first.
 
 The first build of each combination of settings fills Emscripten's system library cache, which takes a few minutes.
 

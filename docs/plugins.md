@@ -5,7 +5,7 @@ platform's toolchain and, optionally, target defaults, packaging and deployment.
 NDA (consoles, for example) ship this way, from their own repositories.
 
 A plugin is a folder holding a `plasmabuild-platform.json` manifest and the .NET assemblies it names. The
-[sample plugin](../examples/SamplePlatformPlugin) is a complete, working example; this guide refers to it
+[sample plugin](https://github.com/PlasmaEngine/PlasmaBuild/tree/main/examples/SamplePlatformPlugin) is a complete, working example; this guide refers to it
 throughout.
 
 ## The manifest
@@ -246,9 +246,9 @@ dotnet pack src/PlasmaBuild.Sdk -o artifacts
 dotnet build examples/SamplePlatformPlugin/Plugin -p:RestoreAdditionalProjectSources=$PWD/artifacts
 cd examples/SamplePlatformPlugin/Demo
 plasmabuild build SampleDemo --platform SampleDevice
-plasmabuild run SampleDemo --platform SampleDevice -- --level "two words"
+plasmabuild run SampleDemo --platform SampleDevice
 ```
 
 The plugin build installs the plugin in `Demo/Platforms/SampleDevice/PlasmaBuild`. The demo build compiles with
 `SAMPLE_DEVICE=1` (a target default) and packages the program and `Data/` into `SampleDemo.zip`. `run` extracts
-the package into `Demo/Saved/SampleDevice` and runs the program there.
+the package into `Demo/Saved/SampleDevice` and runs the program there. Use `--device DIR` or `SAMPLE_DEVICE_ROOT` to change the device folder.

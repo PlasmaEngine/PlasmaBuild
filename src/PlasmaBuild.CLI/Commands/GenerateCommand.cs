@@ -841,7 +841,7 @@ public static class GenerateCommand
         var typeOption = new Option<string>(
             ["--type", "-t"],
             () => "Runtime",
-            "Module type (Runtime, Developer, Editor, ThirdParty)");
+            "Module type (Runtime, Editor, ThirdParty, Plugin, Test)");
 
         var pathOption = new Option<string?>(
             ["--path", "-p"],
@@ -875,7 +875,7 @@ public static class GenerateCommand
         var typeOption = new Option<string>(
             ["--type", "-t"],
             () => "Executable",
-            "Target type (Executable, SharedLibrary, StaticLibrary)");
+            "Target type (Executable, SharedLibrary, StaticLibrary, HeaderOnly)");
 
         command.AddArgument(nameArgument);
         command.AddOption(typeOption);

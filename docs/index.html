@@ -66,6 +66,13 @@
                 <a href="#environment">Environment</a>
                 <a href="#troubleshooting">Troubleshooting</a>
                 <a href="#capability-status">Capability status</a>
+                <p class="nav-label">Guides</p>
+                <a href="cli.html">All commands and options</a>
+                <a href="rule-reference.html">Rule API reference</a>
+                <a href="operations.html">Workbench, platforms and services</a>
+                <a href="diagnostics.html">Diagnostic codes</a>
+                <a href="plugins.html">Platform plugins</a>
+                <a href="webassembly.html">WebAssembly</a>
                 <a href="build-performance.html">Build performance notes</a>
             </nav>
             <p class="no-results" id="no-results" hidden>No matching sections.</p>
@@ -93,7 +100,7 @@
                     <span class="section-number">01</span>
                     <div><p class="kicker">First build</p><h2>Quick start</h2></div>
                 </div>
-                <p class="lead">Install PlasmaBuild, open a terminal at a project containing a <code>*.target.cs</code> file, and run your first build.</p>
+                <p class="lead">Get the <a href="https://github.com/PlasmaEngine/PlasmaBuild/releases">latest release</a> and check the archive against SHA256SUMS.txt. The Windows and Linux downloads are self-contained. Install a native compiler, plus the .NET 10 SDK if building from source. On Windows use Visual Studio 2022 or later with the C++ workload and Windows SDK. On Linux use Clang or GCC.</p>
 
                 <div class="callout accent">
                     <div class="callout-mark">!</div>
@@ -104,11 +111,12 @@
                     <div class="tab-list" role="tablist" aria-label="Installation method">
                         <button role="tab" aria-selected="true" data-tab="installer">Windows installer</button>
                         <button role="tab" aria-selected="false" data-tab="portable">Portable ZIP</button>
+                        <button role="tab" aria-selected="false" data-tab="linux">Linux</button>
                         <button role="tab" aria-selected="false" data-tab="source">From source</button>
                     </div>
                     <div class="tab-panel" data-panel="installer">
                         <ol class="steps">
-                            <li><span>1</span><div><strong>Run the setup executable</strong><p>Accept the default per-user install location. Elevation is not required.</p></div></li>
+                            <li><span>1</span><div><strong>Run the setup executable</strong><p>The per-user default is <code>%LOCALAPPDATA%\Programs\PlasmaBuild</code>. Elevation is not required.</p></div></li>
                             <li><span>2</span><div><strong>Choose Visual Studio integration</strong><p>Leave the extension task selected if you want deterministic F5 and Ctrl+F5 behavior.</p></div></li>
                             <li><span>3</span><div><strong>Open a new terminal</strong><p>Environment changes are available to newly launched terminals and IDE instances.</p></div></li>
                         </ol>
@@ -118,23 +126,32 @@ plasmabuild info</code></pre>
                     <div class="tab-panel" data-panel="portable" hidden>
                         <p>Extract the archive, then either run the executable by path or set <code>PLASMA_BUILD_DIR</code> to the extracted directory.</p>
                         <pre><code>$env:PLASMA_BUILD_DIR = "C:\Tools\PlasmaBuild"
-$env:Path += ";$env:PLASMA_BUILD_DIR"
+$env:Path = "$env:PLASMA_BUILD_DIR;$env:Path"
 plasmabuild --help</code></pre>
                     </div>
+                    <div class="tab-panel" data-panel="linux" hidden>
+                        <p>Extract the x64 or arm64 archive and run <code>./install.sh</code> there. The default link is <code>~/.local/bin/plasmabuild</code>. The installer updates shell profiles by default. Use <code>--no-modify-path</code> to manage PATH yourself. Open a fresh shell. See <code>./install.sh --help</code> for custom locations and removal.</p>
+                    </div>
                     <div class="tab-panel" data-panel="source" hidden>
-                        <p>Build the repository with the .NET 10 SDK, then run the CLI project directly.</p>
-                        <pre><code>dotnet restore PlasmaBuild.sln
-dotnet build PlasmaBuild.sln
-dotnet run --project src/PlasmaBuild.CLI -- --help</code></pre>
+                        <p>From the repository root, install the CLI as a .NET tool. This also works on macOS.</p>
+                        <pre><code>dotnet pack src/PlasmaBuild.CLI -o artifacts
+dotnet tool install --global --add-source ./artifacts PlasmaBuild.CLI</code></pre>
                     </div>
                 </div>
 
-                <h3>Build and generate</h3>
-                <pre><code><span class="comment"># Build the selected target for Windows x64</span>
-plasmabuild build MyGame -c Development --platform Windows --arch X64
-
-<span class="comment"># Generate a Visual Studio 2022 workspace</span>
-plasmabuild generate project --ide vs2022 --target MyGame</code></pre>
+                <h3>Create a console project</h3>
+                <pre><code>plasmabuild create project Hello --template console
+cd Hello</code></pre>
+                <p>Append this entry point to <code>Source/Hello/Private/Hello.cpp</code>. The template leaves it out. On Linux also add <code>SupportedPlatforms.Add(TargetPlatform.Linux);</code> after the Windows entry in <code>Hello.target.cs</code>. For FreeBSD or macOS use <code>TargetPlatform.FreeBSD</code> or <code>TargetPlatform.Mac</code>.</p>
+                <pre><code>#include &lt;cstdio&gt;
+int main() { std::puts("Hello from PlasmaBuild"); return 0; }</code></pre>
+                <h3>Build, run and generate</h3>
+                <pre><code>plasmabuild build Hello
+plasmabuild run Hello
+plasmabuild build Hello
+plasmabuild explain Hello
+plasmabuild generate compile-commands --target Hello</code></pre>
+                <p>Expect “Hello from PlasmaBuild” and no new compilations on the second build. On Windows run <code>plasmabuild generate project --ide vs2022 --target Hello</code> and open <code>Hello.sln</code>. The examples below use a larger project.</p>
             </section>
 
             <section class="docs-section" id="project-layout" data-search="project layout folders source public private target module workspace intermediate binaries">
@@ -172,7 +189,7 @@ plasmabuild generate project --ide vs2022 --target MyGame</code></pre>
                     <span class="section-number">03</span>
                     <div><p class="kicker">Configure</p><h2>Rule files</h2></div>
                 </div>
-                <p class="lead">Rules are ordinary C# classes compiled at build time. Constructors receive a <code>BuildContext</code>, so one rule can adapt to the selected platform, architecture, and configuration.</p>
+                <p class="lead">Import <code>PlasmaBuild.Core.Configuration</code> and <code>PlasmaBuild.Core.Rules</code> in each example. See the <a href="rule-reference.html">rule API</a> for properties, helpers and project settings. Constructors receive a <code>BuildContext</code>, so one rule can adapt to the selected platform, architecture, and configuration.</p>
                 <div class="three-up">
                     <article><span>01</span><h3>Declare</h3><p>Inherit from <code>ModuleRules</code>, <code>TargetRules</code>, or <code>WorkspaceRules</code>.</p></article>
                     <article><span>02</span><h3>Configure</h3><p>Set strongly typed properties and append dependency names or compiler options.</p></article>
@@ -186,7 +203,7 @@ plasmabuild generate project --ide vs2022 --target MyGame</code></pre>
 
 ConfigureForConfiguration(BuildConfiguration.Shipping, () =&gt;
 {
-    OptimizeCode = OptimizationLevel.Full;
+    OptimizeCode = OptimizationLevel.Shipping;
 });</code></pre>
             </section>
 
@@ -284,7 +301,7 @@ ConfigureForConfiguration(BuildConfiguration.Shipping, () =&gt;
                     <span class="section-number">07</span>
                     <div><p class="kicker">Custom actions</p><h2>Build steps</h2></div>
                 </div>
-                <p class="lead">Attach commands or managed actions before or after compilation. Declare inputs and outputs whenever possible so PlasmaBuild can skip unchanged work.</p>
+                <p class="lead">The Windows example assumes Config/Runtime.json and the Binaries folder exist. Attach commands or managed actions before or after compilation. Declare inputs and outputs whenever possible so PlasmaBuild can skip unchanged work.</p>
                 <div class="callout warning">
                     <div class="callout-mark">∆</div>
                     <div><strong>Outputless steps always run</strong><p>A step without declared outputs cannot prove that it is current. Add real input and output paths for deterministic incremental behavior.</p></div>
@@ -303,6 +320,8 @@ ConfigureForConfiguration(BuildConfiguration.Shipping, () =&gt;
                     <span class="section-number">08</span>
                     <div><p class="kicker">Command line</p><h2>CLI reference</h2></div>
                 </div>
+                <p>See <a href="cli.html">all commands and options</a>, including create, run, explain, inspect, unity, cache, platforms, coordinator and agent. Build before running or deploying.</p>
+                <p>For the Windows GUI, open <code>PlasmaBuildUI.exe .</code> from the project directory. See the <a href="operations.html">PlasmaUI Workbench guide</a> for project creation, F7 builds, IDE selection, coordinator status and keyboard shortcuts.</p>
                 <div class="command-list">
                     <article><div><code>build [target]</code><span class="badge stable">Supported</span></div><p>Build one target and its target/module dependency closure.</p><pre><code>plasmabuild build MyGame -c Development -p Windows -a X64 -j 16</code></pre></article>
                     <article><div><code>rebuild [target]</code><span class="badge stable">Supported</span></div><p>Clean the selected output scope, then build it again.</p><pre><code>plasmabuild rebuild MyGame -c Debug -p Windows</code></pre></article>
@@ -379,10 +398,10 @@ MyGame Development succeeded
                 </div>
                 <div class="status-table" role="table" aria-label="Platform support">
                     <div class="status-row header" role="row"><span>Platform</span><span>Status</span><span>Notes</span></div>
-                    <div class="status-row" role="row"><strong>Windows</strong><span><b class="status-dot stable"></b> Supported</span><p>MSVC, x64 and ARM64 workflows.</p></div>
-                    <div class="status-row" role="row"><strong>Linux / FreeBSD</strong><span><b class="status-dot experimental"></b> Experimental</span><p>Clang toolchains require host validation.</p></div>
+                    <div class="status-row" role="row"><strong>Windows</strong><span><b class="status-dot stable"></b> Supported</span><p>MSVC or clang-cl, X64, X86 and ARM64.</p></div>
+                    <div class="status-row" role="row"><strong>Linux / FreeBSD</strong><span><b class="status-dot stable"></b> Supported</span><p>Clang or GCC on the matching host.</p></div>
                     <div class="status-row" role="row"><strong>Android</strong><span><b class="status-dot experimental"></b> Experimental</span><p>Native builds; packaging and IDE deployment depend on target metadata.</p></div>
-                    <div class="status-row" role="row"><strong>WebAssembly</strong><span><b class="status-dot experimental"></b> Experimental</span><p>Emscripten 4.0.10+; threads, SIMD and WebGPU by default. <code>run</code> serves the build to the browser. See the WebAssembly page.</p></div>
+                    <div class="status-row" role="row"><strong>WebAssembly</strong><span><b class="status-dot experimental"></b> Experimental</span><p>Emscripten 4.0.10+; threads, SIMD and WebGPU by default. <code>run</code> serves the build to the browser. See the <a href="webassembly.html">WebAssembly guide</a>.</p></div>
                     <div class="status-row" role="row"><strong>iOS / Apple</strong><span><b class="status-dot experimental"></b> Experimental</span><p>Requires an Apple host and toolchain validation.</p></div>
                 </div>
             </section>
@@ -392,7 +411,7 @@ MyGame Development succeeded
                     <span class="section-number">13</span>
                     <div><p class="kicker">Resolution</p><h2>Environment</h2></div>
                 </div>
-                <p class="lead">Generated Visual Studio launchers resolve the CLI in this order:</p>
+                <p class="lead">See <a href="operations.html">Workbench, platforms and services</a> for SDK, cache, device and coordinator settings. Generated Visual Studio launchers resolve the CLI in this order.</p>
                 <ol class="resolution-list">
                     <li><code>PLASMABUILD_EXECUTABLE</code><span>Exact executable override</span></li>
                     <li><code>%PLASMA_BUILD_DIR%\plasmabuild.exe</code><span>Installed or portable directory</span></li>
@@ -411,6 +430,7 @@ $env:PLASMA_BUILD_DIR = "C:\Tools\PlasmaBuild"
                     <span class="section-number">14</span>
                     <div><p class="kicker">Diagnose</p><h2>Troubleshooting</h2></div>
                 </div>
+                <p>Look up <a href="diagnostics.html">PB, PBVS and PBSDK diagnostics</a> or run <code>plasmabuild explain Hello --all</code> to check incremental decisions.</p>
                 <div class="accordion-list">
                     <details open>
                         <summary><span><code>plasmabuild</code> is not recognized</span><i>+</i></summary>
@@ -444,10 +464,10 @@ plasmabuild generate project --ide vs2022</code></pre></div>
                 <div class="capability-grid">
                     <article><span class="badge stable">Supported</span><h3>Local Windows builds</h3><p>C# rule compilation, dependency resolution, incremental execution, and MSVC toolchains.</p></article>
                     <article><span class="badge stable">Supported</span><h3>IDE generation</h3><p>Visual Studio, VS Code, Rider, CMake, and compilation-database generation.</p></article>
-                    <article><span class="badge experimental">Experimental</span><h3>Cross-platform toolchains</h3><p>Linux, FreeBSD, Android, and Apple paths require environment-specific validation.</p></article>
-                    <article><span class="badge experimental">Experimental</span><h3>Distributed foundation</h3><p>Coordinator, protocol, dashboard, and cache components are under active development.</p></article>
+                    <article><span class="badge experimental">Experimental</span><h3>Cross-platform toolchains</h3><p>WebAssembly, Android and Apple paths require environment-specific validation.</p></article>
+                    <article><span class="badge experimental">Experimental</span><h3>Distributed foundation</h3><p>The local coordinator runs an embedded agent and optional dashboard.</p></article>
                     <article><span class="badge unavailable">Unavailable</span><h3>Remote agent execution</h3><p>The CLI reports that remote action execution is not implemented.</p></article>
-                    <article><span class="badge experimental">Experimental</span><h3>Unity and cache restoration</h3><p>Interfaces and components exist, but complete production behavior is not yet guaranteed.</p></article>
+                    <article><span class="badge stable">Supported</span><h3>Unity and cache restoration</h3><p>Check batches with <code>unity check</code> and inspect the local cache with <code>cache stats</code>.</p></article>
                 </div>
             </section>
 

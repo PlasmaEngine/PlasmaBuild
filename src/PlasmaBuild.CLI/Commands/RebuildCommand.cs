@@ -11,7 +11,7 @@ public static class RebuildCommand
 {
     public static Command Create()
     {
-        var command = new Command("rebuild", "Clean and rebuild a target or module");
+        var command = new Command("rebuild", "Clean and rebuild a target and its dependencies");
 
         var targetArgument = new Argument<string?>(
             "target",

@@ -59,7 +59,7 @@ diagnosis or comparison.
 Independent target graphs now run concurrently. Each target waits for its
 resolved dependency closure, including optional/runtime targets and monolithic
 host dependencies. Import libraries are discovered after those dependencies
-finish. Failure stops new target scheduling and drains targets already running.
+finish. By default failure stops new target scheduling and drains running targets. Use `--keep-going` to finish independent work.
 
 All target graphs share the executor's worker limits: `--jobs 2` still permits
 only two local actions at once. Distributed execution likewise shares its local
@@ -135,32 +135,15 @@ Scheduler coverage checks dependency ordering, failure draining, shared outputs
 and executor worker limits across concurrent graphs. The Core and CLI suites
 passed 332 tests before further local testing was deferred to CI.
 
-## CI rollout and further work
+## Measuring cache restoration
 
-PlasmaEngine's AppVeyor job installs its checked-in
-`Data/Tools/Precompiled/PlasmaBuild-Windows-x64-Setup.exe`. Source changes in this
-repository only reach that job after publishing an updated PlasmaBuild package
-and replacing the installer. A module benchmark does not establish that the
-entire build, packaging and upload fit within the one-hour limit.
+Compare three builds of the same target with the same toolchain and settings.
+First run `plasmabuild build Hello` to populate the default cache. Run it again
+to measure incremental skips. Then run `plasmabuild rebuild Hello` to clean the
+selected output scope and check the cached count. Eligible compile, PCH, link
+and archive outputs can be restored. A cache miss still runs the action.
 
-On 2026-10-22 the engine's bundled installer was replaced with
-`0.1.0-preview.30`, built from the updated local sources with the PCH, unity and
-parallel-target changes. Its existing filename is preserved, so AppVeyor and
-`Setup.ps1` pick up the update without configuration changes. Packaging completed;
-installer execution and further engine validation are left to CI.
-
-Further opportunities found during this investigation:
-
-- The engine AppVeyor configuration has no cache and caps workers at two.
-  Cache selected SDK downloads first. Validate compiled-output restoration and
-  cache invalidation before relying on a compiler cache; the local executor's
-  action-cache hit path currently does not restore output files from storage.
-- The engine job packages all selected binaries, source and data on every run.
-  A separate packaging job or release-only packaging can preserve compile time
-  within a fixed job deadline.
-
-AppVeyor documents standard workers with two CPU cores and small memory budgets;
-raising the job count alone is not a reliable substitute for a larger worker.
-Its Free/Basic cache quota is 1 GB per account, so cache selection and transfer
-cost matter. See [build environments](https://www.appveyor.com/docs/build-environment/)
-and [build caching](https://www.appveyor.com/docs/build-cache/).
+For a clean baseline, use `plasmabuild rebuild Hello --no-cache`. Keep the
+job count fixed and collect `--trace` and `--result-json` to separate compiler
+time from scheduling and cache work. Use `cache stats` to check location,
+size and hits. Measure packaging and upload separately when estimating CI time.
