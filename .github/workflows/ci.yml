@@ -1,15 +1,15 @@
-# Runs on Gitea Actions (which reads .github/workflows when there is no .gitea/workflows) and on GitHub Actions.
+# Runs on GitHub Actions.
 #
 # Releases: push a tag v<version> whose version matches Directory.Build.props. The release jobs build the packages
-# and publish them to whichever host runs the workflow (scripts/publish-release.mjs): GitHub Releases on GitHub
-# Actions, the Gitea release API on Gitea Actions. They use the RELEASE_TOKEN secret, or the workflow token when that
-# secret is not set; on GitHub the release job asks for contents: write so the workflow token can write releases.
+# and publish them to GitHub Releases (scripts/publish-release.mjs). They use the RELEASE_TOKEN secret, or the
+# workflow token when that secret is not set; the release job asks for contents: write so the workflow token can
+# write releases.
 #
 # Optional settings:
 #   secrets.CODECOV_TOKEN        uploads coverage to Codecov; skipped when unset
 #   secrets.NUGET_API_KEY        pushes the CLI and SDK packages to nuget.org on release; skipped when unset
 #   secrets.RELEASE_TOKEN        token with write access to releases; defaults to the workflow token
-#   vars.LINUX_ARM64_RUNNER      runner label for the Linux arm64 job; the job is skipped on Gitea when unset
+#   vars.LINUX_ARM64_RUNNER      runner label for the Linux arm64 job; defaults to the hosted ubuntu-24.04-arm runner
 name: CI/CD
 
 on:
@@ -207,9 +207,7 @@ jobs:
 
   build-linux-arm64:
     name: Build & Test (Linux arm64)
-    # Set the repository variable LINUX_ARM64_RUNNER to the label of an arm64 Linux runner to enable this job on
-    # Gitea. On GitHub it defaults to the hosted ubuntu-24.04-arm runner.
-    if: vars.LINUX_ARM64_RUNNER != '' || github.server_url == 'https://github.com'
+    # Runs on the hosted ubuntu-24.04-arm runner, or on the runner labelled by the LINUX_ARM64_RUNNER variable.
     runs-on: ${{ vars.LINUX_ARM64_RUNNER || 'ubuntu-24.04-arm' }}
 
     steps:
@@ -607,7 +605,7 @@ jobs:
         path: release-assets
         merge-multiple: true
 
-    - name: Publish the release to this host (GitHub Releases or Gitea)
+    - name: Publish the release to GitHub Releases
       env:
         RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
       run: node scripts/publish-release.mjs --tag "$GITHUB_REF_NAME" --assets release-assets --changelog CHANGELOG.md

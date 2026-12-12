@@ -2,7 +2,7 @@
 # scripts/build-docs-site.sh and uploads it as the docs-site artifact.
 #
 # Deployment is opt-in: set the repository variable DOCS_PAGES_BRANCH (for example "pages") and pushes to main
-# force-push the built site to that branch, which a Gitea pages server (or GitHub Pages from a branch) serves.
+# force-push the built site to that branch, which GitHub Pages (deploying from a branch) serves.
 # The push uses the DOCS_DEPLOY_TOKEN secret, or the workflow token when that secret is not set.
 name: Docs
 

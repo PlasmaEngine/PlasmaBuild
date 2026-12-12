@@ -24,8 +24,8 @@
     Release tags are v$(Version); CHANGELOG.md has a section per version.
   -->
   <PropertyGroup Label="Version">
-    <VersionPrefix>0.1.0</VersionPrefix>
-    <VersionSuffix>preview.32</VersionSuffix>
+    <VersionPrefix>1.0.0</VersionPrefix>
+    <VersionSuffix></VersionSuffix>
     <!--
       Platform plugins bind to the PlasmaBuild assemblies by assembly version, and the runtime will not load an older
       version than a plugin was built against. The assembly version therefore follows the major version of the

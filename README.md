@@ -39,21 +39,22 @@
 
 ### Installing PlasmaBuild
 
-Each release publishes these packages, with a `SHA256SUMS.txt`, on the releases page of the repository host (GitHub or Gitea):
+Each release publishes these packages, with a `SHA256SUMS.txt`, on the [GitHub releases page](https://github.com/PlasmaEngine/PlasmaBuild/releases):
 
 | Package | Contents |
 |---------|----------|
 | `PlasmaBuild-<version>-Windows-x64-Setup.exe` | Per-user installer: the CLI, the Workbench, the coordinator and dashboard, and the Visual Studio extension; adds PlasmaBuild to `PATH` |
 | `PlasmaBuild-<version>-Windows-x64.zip` | The same files without an installer |
 | `PlasmaBuild-<version>-Linux-x64.tar.gz`, `-Linux-arm64.tar.gz` | The CLI; run `./install.sh` from the extracted folder for a per-user install (`--prefix`, `--uninstall`) |
-| `PlasmaBuild-<version>-macOS-arm64.tar.gz`, `-macOS-x64.tar.gz` | The CLI |
 | `PlasmaBuild.CLI.<version>.nupkg` | The CLI as a .NET tool |
 | `PlasmaBuild.Sdk.<version>.nupkg` | The plugin API for platform plugins (see [docs/plugins.md](docs/plugins.md)) |
+
+There are no macOS packages yet; on a Mac, build PlasmaBuild from source (below). The Windows packages are not code-signed, so Windows SmartScreen may warn before running them; check the download against `SHA256SUMS.txt`.
 
 Install the .NET tool from a downloaded package, or from a NuGet feed that has it:
 
 ```powershell
-dotnet tool install --global PlasmaBuild.CLI --prerelease --add-source <folder with the .nupkg>
+dotnet tool install --global PlasmaBuild.CLI --add-source <folder with the .nupkg>
 ```
 
 ### Building PlasmaBuild
@@ -307,7 +308,7 @@ dotnet build PlasmaBuild.CrossPlatform.slnf --configuration Release
 bash scripts/build-docs-site.sh
 ```
 
-The Docs workflow uploads the site as the `docs-site` artifact. Set the repository variable `DOCS_PAGES_BRANCH` (for example `pages`) to also publish it from `main` to that branch for a pages server (GitHub Pages or a Gitea pages server); the push uses the `DOCS_DEPLOY_TOKEN` secret or the workflow token.
+The Docs workflow uploads the site as the `docs-site` artifact. Set the repository variable `DOCS_PAGES_BRANCH` (for example `pages`) to also publish it from `main` to that branch for GitHub Pages (deploying from a branch); the push uses the `DOCS_DEPLOY_TOKEN` secret or the workflow token.
 
 ## Releases
 
@@ -327,12 +328,9 @@ To release:
 2. Run `./scripts/New-ChangelogDraft.ps1 -Update` to add the commits since the last release to `[Unreleased]` in `CHANGELOG.md`, edit the entries by hand, then rename `[Unreleased]` to the version and date and start a new empty `[Unreleased]` section.
 3. Commit, then push the tag: `git tag v<version> && git push origin v<version>`, where `<version>` is the output of the command above.
 
-The CI workflow runs on GitHub Actions or Gitea Actions. For a `v*` tag it checks that the tag matches `Directory.Build.props`, builds the NuGet tool package, the Windows installer and ZIP, and the Linux and macOS archives, and publishes them with a `SHA256SUMS.txt` as a release on whichever host runs it (`scripts/publish-release.mjs`), with that version's changelog section as the notes. Versions with a `-` suffix, such as `<major>.<minor>.<patch>-preview.<n>`, are published as prereleases. Running the release job again for the same tag updates the release and replaces assets with the same name.
+The CI workflow runs on GitHub Actions. For a `v*` tag it checks that the tag matches `Directory.Build.props`, builds the NuGet tool package, the Windows installer and ZIP, and the Linux and macOS archives, and publishes them with a `SHA256SUMS.txt` as a GitHub release (`scripts/publish-release.mjs`), with that version's changelog section as the notes. Versions with a `-` suffix, such as `<major>.<minor>.<patch>-preview.<n>`, are published as prereleases. Running the release job again for the same tag updates the release and replaces assets with the same name.
 
-- **GitHub Actions**: the release goes through the GitHub Releases API, with assets uploaded to `uploads.github.com`. The release job asks for `contents: write`, so the workflow token is enough unless `RELEASE_TOKEN` is set.
-- **Gitea Actions**: the release goes through the Gitea release API of the server running the workflow (Forgejo uses the same API).
-
-The script picks GitHub when `GITHUB_API_URL` is set and the server is `github.com`, and Gitea otherwise; `--host github|gitea` overrides that. Check what it would publish without a token:
+The release goes through the GitHub Releases API, with assets uploaded to `uploads.github.com`. The release job asks for `contents: write`, so the workflow token is enough unless `RELEASE_TOKEN` is set. To publish by hand, build the packages into one folder and run the script with `RELEASE_TOKEN` (or `GITHUB_TOKEN`) set and `--repository PlasmaEngine/PlasmaBuild`. Check what it would publish without a token:
 
 ```bash
 node scripts/publish-release.mjs --tag v<version> --assets <folder with the packages> --dry-run
@@ -344,7 +342,7 @@ node scripts/publish-release.mjs --tag v<version> --assets <folder with the pack
 | `NUGET_API_KEY` | Secret | Also pushes the tool package to nuget.org |
 | `CODECOV_TOKEN` | Secret | Uploads coverage to Codecov; coverage stays in the test-result artifacts otherwise |
 | `WINDOWS_SIGNING_CERT_BASE64`, `WINDOWS_SIGNING_CERT_PASSWORD` | Secrets | Sign the Windows executables and installer |
-| `LINUX_ARM64_RUNNER` | Variable | Runner label for the Linux arm64 build and test job; the job is skipped on Gitea when unset |
+| `LINUX_ARM64_RUNNER` | Variable | Runner label for the Linux arm64 build and test job; defaults to the hosted `ubuntu-24.04-arm` runner |
 
 ## Updating an Engine Snapshot
 

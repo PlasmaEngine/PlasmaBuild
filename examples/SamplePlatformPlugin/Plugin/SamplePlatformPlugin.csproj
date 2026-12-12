@@ -19,7 +19,7 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
 
     <UsePlasmaBuildProjects Condition="'$(UsePlasmaBuildProjects)' == ''">false</UsePlasmaBuildProjects>
-    <PlasmaBuildSdkVersion Condition="'$(PlasmaBuildSdkVersion)' == ''">0.1.0-preview.32</PlasmaBuildSdkVersion>
+    <PlasmaBuildSdkVersion Condition="'$(PlasmaBuildSdkVersion)' == ''">1.0.0</PlasmaBuildSdkVersion>
 
     <!-- The build copies the plugin here; PlasmaBuild finds plugins in a project's Platforms/*/PlasmaBuild folders. -->
     <PlasmaBuildPluginInstallDirectory Condition="'$(PlasmaBuildPluginInstallDirectory)' == ''">$(MSBuildThisFileDirectory)..\Demo\Platforms\SampleDevice\PlasmaBuild\</PlasmaBuildPluginInstallDirectory>

@@ -33,7 +33,6 @@ public sealed class RepositoryFilesTests
         readme.Should().Contain("PlasmaBuild-<version>-Windows-x64-Setup.exe")
             .And.Contain("PlasmaBuild-<version>-Windows-x64.zip")
             .And.Contain("PlasmaBuild-<version>-Linux-x64.tar.gz")
-            .And.Contain("PlasmaBuild-<version>-macOS-arm64.tar.gz")
             .And.Contain("PlasmaBuild.CLI.<version>.nupkg")
             .And.Contain("PlasmaBuild.Sdk.<version>.nupkg");
     }
