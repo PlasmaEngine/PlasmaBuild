@@ -15,6 +15,7 @@ on:
       - 'assets/branding/**'
       - 'src/**'
       - 'scripts/build-docs-site.sh'
+      - 'scripts/docs/**'
       - 'Directory.Build.props'
       - '.github/workflows/docs.yml'
   pull_request:
@@ -24,6 +25,7 @@ on:
       - 'assets/branding/**'
       - 'src/**'
       - 'scripts/build-docs-site.sh'
+      - 'scripts/docs/**'
       - 'Directory.Build.props'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
@@ -58,7 +60,7 @@ jobs:
       - name: Verify documentation site
         shell: bash
         run: |
-          for file in index.html docs/index.html docs/build-performance.html api/index.html; do
+          for file in articles.json index.html docs/index.html docs/build-performance.html api/index.html; do
             test -s "artifacts/docs-site/$file" || { echo "::error::$file is missing from the documentation site."; exit 1; }
           done
           ls artifacts/docs-site/api/*.xml

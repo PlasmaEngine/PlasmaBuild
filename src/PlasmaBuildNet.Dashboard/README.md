@@ -1,6 +1,6 @@
 # PlasmaBuildNet.Dashboard
 
-Run `plasmabuild coordinator start --dashboard`, then open http://127.0.0.1:5172/ to check Agents, Jobs, History and Cache. To change ports, pass `--port` for gRPC and `--dashboard-port` for HTTP. See [Coordinator and dashboard](../../docs/operations.md#coordinator-and-dashboard) for a build to monitor.
+Run `plasmabuild coordinator start --dashboard`, then open http://127.0.0.1:5172/ to check Agents, Jobs, History and Cache. To change ports, pass `--port` for gRPC and `--dashboard-port` for HTTP. See [Coordinator and dashboard](../../docs/coordinator.md) for a build to monitor.
 
 ## Standalone dashboard from source
 
