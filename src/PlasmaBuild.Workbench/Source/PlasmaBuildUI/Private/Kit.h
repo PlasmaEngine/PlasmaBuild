@@ -6,6 +6,7 @@
 #include "Theme.h"
 
 #include <UiWidgets/UiContext.h>
+#include <UiWidgets/UiTable.h>
 
 /// Small drawing helpers the screens share: the pieces PlasmaUI has no widget for (chips, token buttons, curves, facts).
 namespace PlasmaBuild::Workbench::Kit
@@ -18,16 +19,16 @@ namespace PlasmaBuild::Workbench::Kit
     /// Mixes a towards b by fT.
     plUiColor8 Mix(const plUiColor8& a, const plUiColor8& b, float fT);
 
-    void Icon(plUiContext& ref_ui, const char* szPath, const plUiRect& rect, const plUiColor8& color);
+    void Icon(plUiContext& ref_ui, plUiStringView sPath, const plUiRect& rect, const plUiColor8& color);
 
     /// A pill with text, optionally clickable. Returns its width; out_pClicked is set when it was clicked.
-    float Chip(plUiContext& ref_ui, const Palette& palette, plUiId id, float x, float y, plUiStringView sText, const char* szIcon = nullptr,
+    float Chip(plUiContext& ref_ui, const Palette& palette, plUiId id, float x, float y, plUiStringView sText, plUiStringView sIcon = {},
         bool* out_pClicked = nullptr, bool bStrong = false);
-    float ChipWidth(plUiContext& ref_ui, plUiStringView sText, const char* szIcon = nullptr);
+    float ChipWidth(plUiContext& ref_ui, plUiStringView sText, plUiStringView sIcon = {});
 
     /// Chips flowing left to right and wrapping inside fWidth. Returns the height used; out_iClicked is the clicked index.
     float ChipRow(plUiContext& ref_ui, const Palette& palette, plUiId id, float x, float y, float fWidth, plUiSpan<const plUiString> items,
-        const char* szIcon, std::int32_t& out_iClicked);
+        plUiStringView sIcon, std::int32_t& out_iClicked);
 
     /// "Build ExampleGame ▾" in the top bar: a word with an underline, which opens a menu. Returns the width used and
     /// sets out_bClicked.
@@ -58,14 +59,22 @@ namespace PlasmaBuild::Workbench::Kit
     inline float BeginScroll(plUiContext& ref_ui, plUiId id, const plUiRect& rect, float fContentHeight, plUiVec2& ref_vScroll)
     {
         ref_vScroll.x = 0.0f;
-        return ref_ui.BeginScrollArea2D(id, rect, plUiVec2(rect.width - 14.0f, fContentHeight), ref_vScroll, false).y;
+        return ref_ui.BeginScrollArea2D(id, rect, plUiVec2(rect.width - 14.0f, fContentHeight), ref_vScroll, {.m_bFrame = false}).y;
     }
 
     inline void EndScroll(plUiContext& ref_ui) { ref_ui.EndScrollArea2D(); }
 
     /// A flat button in the mockup's quiet look: text (and icon) that highlights on hover.
-    bool QuietButton(plUiContext& ref_ui, const Palette& palette, plUiId id, const plUiRect& rect, plUiStringView sLabel, const char* szIcon = nullptr,
+    bool QuietButton(plUiContext& ref_ui, const Palette& palette, plUiId id, const plUiRect& rect, plUiStringView sLabel, plUiStringView sIcon = {},
         bool bDisabled = false);
+
+    /// The options the Workbench's tables and trees start from: cell text at 12.5 px rather than the theme's body size.
+    inline plUiTableOptions TableOptions()
+    {
+        plUiTableOptions options;
+        options.m_fFontSize = 12.5f;
+        return options;
+    }
 
     /// Text cut with an ellipsis to fit fWidth.
     plUiString Elide(plUiContext& ref_ui, plUiFontSlot slot, plUiStringView sText, float fSize, float fWidth);

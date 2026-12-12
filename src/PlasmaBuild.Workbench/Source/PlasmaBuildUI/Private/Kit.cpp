@@ -14,24 +14,24 @@ namespace PlasmaBuild::Workbench::Kit
         return plUiColor8(lerp(a.r, b.r), lerp(a.g, b.g), lerp(a.b, b.b), lerp(a.a, b.a));
     }
 
-    void Icon(plUiContext& ref_ui, const char* szPath, const plUiRect& rect, const plUiColor8& color)
+    void Icon(plUiContext& ref_ui, plUiStringView sPath, const plUiRect& rect, const plUiColor8& color)
     {
-        if (szPath != nullptr)
+        if (!sPath.empty())
         {
             // Whole-pixel placement keeps small icons crisp; a fractional offset smears their strokes over two pixels.
             const plUiRect snapped(plUiMath::Round(rect.x), plUiMath::Round(rect.y), plUiMath::Round(rect.width), plUiMath::Round(rect.height));
-            ref_ui.GetBuilder().AddPath(szPath, snapped, color, plUiPathFillRule::EvenOdd);
+            ref_ui.GetBuilder().AddPath(sPath, snapped, color, plUiPathFillRule::EvenOdd);
         }
     }
 
-    float ChipWidth(plUiContext& ref_ui, plUiStringView sText, const char* szIcon)
+    float ChipWidth(plUiContext& ref_ui, plUiStringView sText, plUiStringView sIcon)
     {
-        return ref_ui.MeasureTextWidth(plUiFontSlot::SemiBold, sText, 12.0f) + 20.0f + (szIcon != nullptr ? 18.0f : 0.0f);
+        return ref_ui.MeasureTextWidth(plUiFontSlot::SemiBold, sText, 12.0f) + 20.0f + (!sIcon.empty() ? 18.0f : 0.0f);
     }
 
-    float Chip(plUiContext& ref_ui, const Palette& palette, plUiId id, float x, float y, plUiStringView sText, const char* szIcon, bool* out_pClicked, bool bStrong)
+    float Chip(plUiContext& ref_ui, const Palette& palette, plUiId id, float x, float y, plUiStringView sText, plUiStringView sIcon, bool* out_pClicked, bool bStrong)
     {
-        const float fWidth = ChipWidth(ref_ui, sText, szIcon);
+        const float fWidth = ChipWidth(ref_ui, sText, sIcon);
         const plUiRect rect(x, y, fWidth, 24.0f);
         bool bHovered = false;
         bool bClicked = false;
@@ -54,9 +54,9 @@ namespace PlasmaBuild::Workbench::Kit
         }
 
         float fTextX = x + 10.0f;
-        if (szIcon != nullptr)
+        if (!sIcon.empty())
         {
-            Icon(ref_ui, szIcon, plUiRect(fTextX, y + 6.0f, 12.0f, 12.0f), palette.m_InkSoft);
+            Icon(ref_ui, sIcon, plUiRect(fTextX, y + 6.0f, 12.0f, 12.0f), palette.m_InkSoft);
             fTextX += 18.0f;
         }
 
@@ -65,7 +65,7 @@ namespace PlasmaBuild::Workbench::Kit
     }
 
     float ChipRow(plUiContext& ref_ui, const Palette& palette, plUiId id, float x, float y, float fWidth, plUiSpan<const plUiString> items,
-        const char* szIcon, std::int32_t& out_iClicked)
+        plUiStringView sIcon, std::int32_t& out_iClicked)
     {
         out_iClicked = -1;
         if (items.empty())
@@ -78,7 +78,7 @@ namespace PlasmaBuild::Workbench::Kit
         float fY = y;
         for (std::uint32_t i = 0; i < items.size(); ++i)
         {
-            const float fChip = ChipWidth(ref_ui, items[i], szIcon);
+            const float fChip = ChipWidth(ref_ui, items[i], sIcon);
             if (fX > x && fX + fChip > x + fWidth)
             {
                 fX = x;
@@ -86,7 +86,7 @@ namespace PlasmaBuild::Workbench::Kit
             }
 
             bool bClicked = false;
-            fX += Chip(ref_ui, palette, plUiContext::MakeSubId(id, items[i]), fX, fY, items[i], szIcon, &bClicked) + 6.0f;
+            fX += Chip(ref_ui, palette, plUiContext::MakeSubId(id, items[i]), fX, fY, items[i], sIcon, &bClicked) + 6.0f;
             if (bClicked)
             {
                 out_iClicked = static_cast<std::int32_t>(i);
@@ -229,7 +229,7 @@ namespace PlasmaBuild::Workbench::Kit
             builder.AddPolyline(plUiSpan<const plUiVec2>(dash.data(), dash.size()), color, fWidth);
     }
 
-    bool QuietButton(plUiContext& ref_ui, const Palette& palette, plUiId id, const plUiRect& rect, plUiStringView sLabel, const char* szIcon, bool bDisabled)
+    bool QuietButton(plUiContext& ref_ui, const Palette& palette, plUiId id, const plUiRect& rect, plUiStringView sLabel, plUiStringView sIcon, bool bDisabled)
     {
         bool bHovered = false;
         const bool bClicked = !bDisabled && ref_ui.ButtonBehavior(id, rect, &bHovered);
@@ -241,9 +241,9 @@ namespace PlasmaBuild::Workbench::Kit
 
         const plUiColor8 ink = bDisabled ? palette.m_InkMuted : palette.m_InkSoft;
         float fX = rect.x + 10.0f;
-        if (szIcon != nullptr)
+        if (!sIcon.empty())
         {
-            Icon(ref_ui, szIcon, plUiRect(fX, rect.y + rect.height * 0.5f - 7.0f, 14.0f, 14.0f), ink);
+            Icon(ref_ui, sIcon, plUiRect(fX, rect.y + rect.height * 0.5f - 7.0f, 14.0f, 14.0f), ink);
             fX += 20.0f;
         }
 

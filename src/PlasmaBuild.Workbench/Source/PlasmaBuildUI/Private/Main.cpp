@@ -270,7 +270,7 @@ namespace
         ref_app.RenderFrame(swapChain, options.m_Size, 1.0f, input, onFrame).IgnoreResult();
 
         plUiReadbackImage image;
-        if (!ref_app.GetBackend().ReadbackSwapChain(swapChain, image) || !WritePng(options.m_sScreenshot, image))
+        if (ref_app.GetBackend().ReadbackSwapChain(swapChain, image).Failed() || !WritePng(options.m_sScreenshot, image))
         {
             return 4;
         }

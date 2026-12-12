@@ -164,7 +164,7 @@ namespace PlasmaBuild::Workbench
             right = main.x - 10.0f;
 
             const plUiRect ide(right - 126.0f, chevron.y, 126.0f, chevron.height);
-            if (ref_ui.Button(ref_ui.GetId("top.ide"), ide, "Open in IDE", plUiButtonStyle::Secondary, Icons::kCode))
+            if (ref_ui.Button(ref_ui.GetId("top.ide"), ide, "Open in IDE", {.m_sIconPath = Icons::kCode}))
             {
                 OpenSheet(Sheet::OpenInIde);
             }
@@ -173,7 +173,8 @@ namespace PlasmaBuild::Workbench
             right = ide.x - 10.0f;
         }
 
-        if (ref_ui.IconButton(ref_ui.GetId("top.palette"), plUiRect(right - 34.0f, rect.y + 9.0f, 34.0f, 34.0f), Icons::kSearch, "Search commands and rules (Ctrl+K)"))
+        if (ref_ui.IconButton(ref_ui.GetId("top.palette"), plUiRect(right - 34.0f, rect.y + 9.0f, 34.0f, 34.0f),
+                {.m_sIconPath = Icons::kSearch, .m_sTooltip = "Search commands and rules (Ctrl+K)"}))
         {
             OpenPalette();
         }
@@ -195,7 +196,7 @@ namespace PlasmaBuild::Workbench
         for (const plUiString& sPath : recent)
         {
             const bool bCurrent = plUiString8::IsEqualNoCase(sPath, m_sProjectPath);
-            if (ref_ui.MenuItem(Text::FileName(sPath), sPath, true, bCurrent) && !bCurrent)
+            if (ref_ui.MenuItem(Text::FileName(sPath), {.m_sShortcut = sPath, .m_bChecked = bCurrent}) && !bCurrent)
             {
                 OpenProject(sPath);
             }
@@ -206,21 +207,17 @@ namespace PlasmaBuild::Workbench
             ref_ui.MenuSeparator();
         }
 
-        ref_ui.SetNextMenuItemIcon(Icons::kFolder);
-        if (ref_ui.MenuItem("Open a project...", "Ctrl+O"))
+        if (ref_ui.MenuItem("Open a project...", {.m_sShortcut = "Ctrl+O", .m_sIconPath = Icons::kFolder}))
             ChooseProject();
-        ref_ui.SetNextMenuItemIcon(Icons::kPlus);
-        if (ref_ui.MenuItem("New project..."))
+        if (ref_ui.MenuItem("New project...", {.m_sIconPath = Icons::kPlus}))
             OpenSheet(Sheet::NewProject);
 
         if (!m_sProjectPath.empty())
         {
             ref_ui.MenuSeparator();
-            ref_ui.SetNextMenuItemIcon(Icons::kRefresh);
-            if (ref_ui.MenuItem("Read the rules again", "F5"))
+            if (ref_ui.MenuItem("Read the rules again", {.m_sShortcut = "F5", .m_sIconPath = Icons::kRefresh}))
                 RefreshProject();
-            ref_ui.SetNextMenuItemIcon(Icons::kCode);
-            if (ref_ui.MenuItem("Generate project files...", "Ctrl+Shift+G"))
+            if (ref_ui.MenuItem("Generate project files...", {.m_sShortcut = "Ctrl+Shift+G", .m_sIconPath = Icons::kCode}))
                 OpenSheet(Sheet::ProjectFiles);
             if (ref_ui.MenuItem("Show the project folder"))
                 ShowFolder(m_sProjectPath);
@@ -238,13 +235,12 @@ namespace PlasmaBuild::Workbench
         {
             for (const TargetInfo& target : m_Model.m_Targets)
             {
-                if (ref_ui.MenuItem(target.m_sName, target.m_sType, true, target.m_sName == m_sTarget))
+                if (ref_ui.MenuItem(target.m_sName, {.m_sShortcut = target.m_sType, .m_bChecked = target.m_sName == m_sTarget}))
                     SetTarget(target.m_sName);
             }
 
             ref_ui.MenuSeparator();
-            ref_ui.SetNextMenuItemIcon(Icons::kPlus);
-            if (ref_ui.MenuItem("New target..."))
+            if (ref_ui.MenuItem("New target...", {.m_sIconPath = Icons::kPlus}))
                 OpenSheet(Sheet::NewTarget);
             ref_ui.EndContextMenu();
         }
@@ -277,7 +273,7 @@ namespace PlasmaBuild::Workbench
                 }
 
                 const plUiStringView sLabel = pPlatform != nullptr && !pPlatform->m_sDisplayName.empty() ? plUiStringView(pPlatform->m_sDisplayName) : plUiStringView(sName);
-                if (ref_ui.MenuItem(sLabel, sNote, bUsable, sName == m_sPlatform))
+                if (ref_ui.MenuItem(sLabel, {.m_sShortcut = sNote, .m_bEnabled = bUsable, .m_bChecked = sName == m_sPlatform}))
                     SetPlatform(sName);
             }
 
@@ -291,7 +287,7 @@ namespace PlasmaBuild::Workbench
             const plUiArray<plUiString>& architectures = pPlatform != nullptr ? pPlatform->m_Architectures : m_Model.m_Capabilities.m_Architectures;
             for (const plUiString& sArchitecture : architectures)
             {
-                if (ref_ui.MenuItem(sArchitecture, {}, true, sArchitecture == m_sArchitecture))
+                if (ref_ui.MenuItem(sArchitecture, {.m_bChecked = sArchitecture == m_sArchitecture}))
                     SetArchitecture(sArchitecture);
             }
 
@@ -310,7 +306,7 @@ namespace PlasmaBuild::Workbench
 
             for (const plUiString& sConfiguration : configurations)
             {
-                if (ref_ui.MenuItem(sConfiguration, {}, true, sConfiguration == m_sConfiguration))
+                if (ref_ui.MenuItem(sConfiguration, {.m_bChecked = sConfiguration == m_sConfiguration}))
                     SetConfiguration(sConfiguration);
             }
 
@@ -322,11 +318,11 @@ namespace PlasmaBuild::Workbench
         if (ref_ui.BeginContextMenu(ref_ui.GetId("menu.executor"), plUiRect()))
         {
             const plUiString agents(Format::Count(m_Coordinator.m_uiActiveAgents, "agent online", "agents online"));
-            if (ref_ui.MenuItem("This PC only", {}, true, m_sExecutor == "Local"))
+            if (ref_ui.MenuItem("This PC only", {.m_bChecked = m_sExecutor == "Local"}))
                 SetExecutor("Local");
-            if (ref_ui.MenuItem("This PC, plus agents when there are any", agents, true, m_sExecutor == "Automatic"))
+            if (ref_ui.MenuItem("This PC, plus agents when there are any", {.m_sShortcut = agents, .m_bChecked = m_sExecutor == "Automatic"}))
                 SetExecutor("Automatic");
-            if (ref_ui.MenuItem("Agents through the coordinator", agents, true, m_sExecutor == "Distributed"))
+            if (ref_ui.MenuItem("Agents through the coordinator", {.m_sShortcut = agents, .m_bChecked = m_sExecutor == "Distributed"}))
                 SetExecutor("Distributed");
 
             ref_ui.MenuSeparator();
@@ -341,12 +337,12 @@ namespace PlasmaBuild::Workbench
                     if (iJobs > iCores * 2)
                         break;
                     label = plUiString8::Format("{}", iJobs);
-                    if (ref_ui.MenuItem(label, iJobs == iCores ? plUiStringView("one per core") : plUiStringView(), true, iJobs == m_iJobs))
+                    if (ref_ui.MenuItem(label, {.m_sShortcut = iJobs == iCores ? plUiStringView("one per core") : plUiStringView(), .m_bChecked = iJobs == m_iJobs}))
                         SetJobs(iJobs);
                 }
 
                 label = plUiString8::Format("{} (one per core)", iCores);
-                if (ref_ui.MenuItem(label, {}, true, iCores == m_iJobs))
+                if (ref_ui.MenuItem(label, {.m_bChecked = iCores == m_iJobs}))
                     SetJobs(iCores);
                 ref_ui.EndMenu();
             }
@@ -363,7 +359,7 @@ namespace PlasmaBuild::Workbench
                     StartCoordinator();
             }
 
-            if (ref_ui.MenuItem("Show the coordinator", "Ctrl+3"))
+            if (ref_ui.MenuItem("Show the coordinator", {.m_sShortcut = "Ctrl+3"}))
                 SelectScreen(Screen::Coordinator);
             ref_ui.EndContextMenu();
         }
@@ -372,25 +368,19 @@ namespace PlasmaBuild::Workbench
         if (ref_ui.BeginContextMenu(ref_ui.GetId("menu.build"), plUiRect()))
         {
             const bool bIdle = !IsBusy();
-            ref_ui.SetNextMenuItemIcon(Icons::kBolt);
-            if (ref_ui.MenuItem("Build", "F7", bIdle))
+            if (ref_ui.MenuItem("Build", {.m_sShortcut = "F7", .m_bEnabled = bIdle, .m_sIconPath = Icons::kBolt}))
                 StartOperation("Build");
-            ref_ui.SetNextMenuItemIcon(Icons::kRefresh);
-            if (ref_ui.MenuItem("Rebuild from scratch", "Ctrl+Shift+B", bIdle))
+            if (ref_ui.MenuItem("Rebuild from scratch", {.m_sShortcut = "Ctrl+Shift+B", .m_bEnabled = bIdle, .m_sIconPath = Icons::kRefresh}))
                 StartOperation("Rebuild");
-            ref_ui.SetNextMenuItemIcon(Icons::kTrash);
-            if (ref_ui.MenuItem("Clean", {}, bIdle))
+            if (ref_ui.MenuItem("Clean", {.m_bEnabled = bIdle, .m_sIconPath = Icons::kTrash}))
                 StartOperation("Clean");
             ref_ui.MenuSeparator();
-            ref_ui.SetNextMenuItemIcon(Icons::kStop);
-            if (ref_ui.MenuItem("Cancel", "Shift+F5", !bIdle))
+            if (ref_ui.MenuItem("Cancel", {.m_sShortcut = "Shift+F5", .m_bEnabled = !bIdle, .m_sIconPath = Icons::kStop}))
                 CancelOperation();
             ref_ui.MenuSeparator();
-            ref_ui.SetNextMenuItemIcon(Icons::kExternal);
-            if (ref_ui.MenuItem("Open in IDE...", "Ctrl+Shift+O", bIdle))
+            if (ref_ui.MenuItem("Open in IDE...", {.m_sShortcut = "Ctrl+Shift+O", .m_bEnabled = bIdle, .m_sIconPath = Icons::kExternal}))
                 OpenSheet(Sheet::OpenInIde);
-            ref_ui.SetNextMenuItemIcon(Icons::kCode);
-            if (ref_ui.MenuItem("Generate project files...", "Ctrl+Shift+G"))
+            if (ref_ui.MenuItem("Generate project files...", {.m_sShortcut = "Ctrl+Shift+G", .m_sIconPath = Icons::kCode}))
                 OpenSheet(Sheet::ProjectFiles);
             ref_ui.EndContextMenu();
         }
@@ -406,7 +396,7 @@ namespace PlasmaBuild::Workbench
         builder.AddRect(rect, p.m_Chrome);
         ref_ui.VLine(rect.Right() - 1.0f, rect.y, rect.height, p.m_Line);
 
-        auto item = [&](Screen screen, float y, const char* szIcon, plUiStringView sLabel, plUiStringView sTooltip, std::uint32_t uiBadge)
+        auto item = [&](Screen screen, float y, plUiStringView sIcon, plUiStringView sLabel, plUiStringView sTooltip, std::uint32_t uiBadge)
         {
             const plUiRect button(rect.x, y, rect.width, 58.0f);
             const bool bSelected = m_Screen == screen;
@@ -424,7 +414,7 @@ namespace PlasmaBuild::Workbench
             }
 
             const plUiColor8 ink = !bEnabled ? Kit::WithAlpha(p.m_InkMuted, 120) : bSelected ? p.m_Ember : bHovered ? p.m_Ink : p.m_InkMuted;
-            Kit::Icon(ref_ui, szIcon, plUiRect(button.x + rect.width * 0.5f - 9.0f, button.y + 10.0f, 18.0f, 18.0f), ink);
+            Kit::Icon(ref_ui, sIcon, plUiRect(button.x + rect.width * 0.5f - 9.0f, button.y + 10.0f, 18.0f, 18.0f), ink);
             ref_ui.Label(plUiFontSlot::Body, plUiRect(button.x, button.y + 32.0f, rect.width, 16.0f), sLabel, 11.0f, bSelected ? p.m_Ink : ink,
                 plUiTextHAlign::Center);
             if (uiBadge > 0)
@@ -569,9 +559,9 @@ namespace PlasmaBuild::Workbench
             p.m_InkSoft);
         y += 140.0f;
 
-        if (ref_ui.Button(ref_ui.GetId("start.open"), plUiRect(x, y, 180.0f, 36.0f), "Open a project", plUiButtonStyle::Primary, Icons::kFolder))
+        if (ref_ui.Button(ref_ui.GetId("start.open"), plUiRect(x, y, 180.0f, 36.0f), "Open a project", {.m_Style = plUiButtonStyle::Primary, .m_sIconPath = Icons::kFolder}))
             ChooseProject();
-        if (ref_ui.Button(ref_ui.GetId("start.new"), plUiRect(x + 192.0f, y, 160.0f, 36.0f), "New project", plUiButtonStyle::Secondary, Icons::kPlus))
+        if (ref_ui.Button(ref_ui.GetId("start.new"), plUiRect(x + 192.0f, y, 160.0f, 36.0f), "New project", {.m_sIconPath = Icons::kPlus}))
             OpenSheet(Sheet::NewProject);
         y += 64.0f;
 
@@ -640,12 +630,12 @@ namespace PlasmaBuild::Workbench
             y = card.y - 8.0f;
 
             const plUiColor8 accent = toast.m_Kind == ToastKind::Ok ? p.m_Ok : toast.m_Kind == ToastKind::Warning ? p.m_Warn : toast.m_Kind == ToastKind::Error ? p.m_Err : p.m_InkSoft;
-            const char* szIcon = toast.m_Kind == ToastKind::Ok ? Icons::kCheckCircle : toast.m_Kind == ToastKind::Warning ? Icons::kWarning : toast.m_Kind == ToastKind::Error ? Icons::kError : Icons::kInfo;
+            plUiStringView sIcon = toast.m_Kind == ToastKind::Ok ? Icons::kCheckCircle : toast.m_Kind == ToastKind::Warning ? Icons::kWarning : toast.m_Kind == ToastKind::Error ? Icons::kError : Icons::kInfo;
 
             builder.AddShadow(card, p.m_bLight ? plUiColor8(0, 0, 0, 40) : plUiColor8(0, 0, 0, 140), 16.0f, plUiVec2(0.0f, 4.0f), plUiVec4(8.0f));
             builder.AddRect(card, p.m_Raised, 8.0f);
             builder.AddRectOutline(card, p.m_LineStrong, 1.0f, 8.0f);
-            Kit::Icon(ref_ui, szIcon, plUiRect(card.x + 14.0f, card.y + 15.0f, 16.0f, 16.0f), accent);
+            Kit::Icon(ref_ui, sIcon, plUiRect(card.x + 14.0f, card.y + 15.0f, 16.0f, 16.0f), accent);
             ref_ui.Label(plUiFontSlot::Body, plUiRect(card.x + 40.0f, card.y + 13.0f, fTextWidth, fHeight - 22.0f), toast.m_sText, 13.0f, p.m_Ink,
                 plUiTextHAlign::Left, plUiTextVAlign::Top, true);
 
@@ -662,7 +652,7 @@ namespace PlasmaBuild::Workbench
                 }
             }
 
-            if (ref_ui.IconButton(ref_ui.GetId("close"), plUiRect(card.Right() - 30.0f, card.y + 11.0f, 22.0f, 22.0f), Icons::kClose))
+            if (ref_ui.IconButton(ref_ui.GetId("close"), plUiRect(card.Right() - 30.0f, card.y + 11.0f, 22.0f, 22.0f), {.m_sIconPath = Icons::kClose}))
             {
                 iDismiss = static_cast<std::int32_t>(i);
             }
@@ -702,7 +692,7 @@ namespace PlasmaBuild::Workbench
         options.m_sPlaceholder = "Type a command, target or module";
         options.m_bSearch = true;
         options.m_bEnterCommits = false;
-        if (plUiTextEdit::Draw(ref_ui, editId, plUiRect(area.x + 12.0f, area.y + 12.0f, area.width - 24.0f, 36.0f), m_PaletteQuery, options))
+        if (plUiTextEdit::Draw(ref_ui, editId, plUiRect(area.x + 12.0f, area.y + 12.0f, area.width - 24.0f, 36.0f), m_PaletteQuery, options).m_bChanged)
         {
             m_uiPaletteSelection = 0;
         }
