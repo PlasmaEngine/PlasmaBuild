@@ -55,7 +55,7 @@ namespace PlasmaBuild::Workbench
         // Appearance
         y += Heading(ref_ui, p, x, y, fWidth, "Appearance");
         {
-            const char* themes[] = {"Dark", "Light", "Match the system"};
+            const plUiStringView themes[] = {"Dark", "Light", "Match the system"};
             std::uint32_t uiTheme = m_sThemeSetting == "light" ? 1u : m_sThemeSetting == "system" ? 2u : 0u;
             if (ref_ui.Segmented(ref_ui.GetId("settings.theme"), plUiRect(x, y, 360.0f, 32.0f), plUiSpan(themes), uiTheme))
                 SetTheme(uiTheme == 1 ? "light" : uiTheme == 2 ? "system" : "dark");
@@ -80,7 +80,7 @@ namespace PlasmaBuild::Workbench
             y += Help(ref_ui, p, x, y, fWidth - 140.0f, help) + 14.0f;
 
             bool bFollow = m_bFollowBuild;
-            if (ref_ui.Checkbox(ref_ui.GetId("settings.follow"), x, y, "Show the Build screen when a build starts", bFollow))
+            if (ref_ui.Checkbox(ref_ui.GetId("settings.follow"), plUiRect(x, y, 0.0f, 20.0f), "Show the Build screen when a build starts", bFollow))
             {
                 m_bFollowBuild = bFollow;
                 settings.SetBool("followBuild", bFollow);
@@ -98,8 +98,7 @@ namespace PlasmaBuild::Workbench
             plUiTextEditOptions options;
             options.m_sPlaceholder = "plasmabuild.exe";
             options.m_fFontSize = 13.0f;
-            bool bCommitted = false;
-            plUiTextEdit::Draw(ref_ui, ref_ui.GetId("settings.cli"), plUiRect(x, y, fWidth - 230.0f, 32.0f), m_CliPathEdit, options, &bCommitted);
+            const bool bCommitted = plUiTextEdit::Draw(ref_ui, ref_ui.GetId("settings.cli"), plUiRect(x, y, fWidth - 230.0f, 32.0f), m_CliPathEdit, options).m_bCommitted;
             auto useCli = [&](plUiStringView sPath)
             {
                 plUiString path(sPath);
@@ -115,7 +114,7 @@ namespace PlasmaBuild::Workbench
             if (bCommitted && plUiStringView(m_CliPathEdit.m_sText) != plUiStringView(m_sCliPath))
                 useCli(m_CliPathEdit.m_sText);
 
-            if (ref_ui.Button(ref_ui.GetId("settings.browse"), plUiRect(x + fWidth - 220.0f, y, 90.0f, 32.0f), "Browse", plUiButtonStyle::Secondary))
+            if (ref_ui.Button(ref_ui.GetId("settings.browse"), plUiRect(x + fWidth - 220.0f, y, 90.0f, 32.0f), "Browse"))
             {
                 const plUiFileFilter filters[] = {{"PlasmaBuild CLI", "*.exe;*.dll"}, {"All files", "*.*"}};
                 plUiFileDialogDesc desc;
@@ -128,7 +127,7 @@ namespace PlasmaBuild::Workbench
                     useCli(paths[0]);
             }
 
-            if (ref_ui.Button(ref_ui.GetId("settings.find"), plUiRect(x + fWidth - 122.0f, y, 122.0f, 32.0f), "Find it for me", plUiButtonStyle::Secondary))
+            if (ref_ui.Button(ref_ui.GetId("settings.find"), plUiRect(x + fWidth - 122.0f, y, 122.0f, 32.0f), "Find it for me"))
             {
                 settings.SetString("cliPath", "");
                 FindCli();
@@ -157,8 +156,7 @@ namespace PlasmaBuild::Workbench
             plUiTextEditOptions options;
             options.m_sPlaceholder = "code --goto \"{file}:{line}\"";
             options.m_fFontSize = 13.0f;
-            bool bCommitted = false;
-            plUiTextEdit::Draw(ref_ui, ref_ui.GetId("settings.editor"), plUiRect(x, y, fWidth, 32.0f), m_EditorEdit, options, &bCommitted);
+            const bool bCommitted = plUiTextEdit::Draw(ref_ui, ref_ui.GetId("settings.editor"), plUiRect(x, y, fWidth, 32.0f), m_EditorEdit, options).m_bCommitted;
             if (bCommitted && plUiStringView(m_EditorEdit.m_sText) != plUiStringView(m_sEditorCommand))
             {
                 m_sEditorCommand = m_EditorEdit.m_sText;
@@ -179,8 +177,7 @@ namespace PlasmaBuild::Workbench
             plUiTextEditOptions options;
             options.m_sPlaceholder = "127.0.0.1:5051";
             options.m_fFontSize = 13.0f;
-            bool bCommitted = false;
-            plUiTextEdit::Draw(ref_ui, ref_ui.GetId("settings.address"), plUiRect(x + 120.0f, y, 280.0f, 32.0f), m_SettingsAddressEdit, options, &bCommitted);
+            const bool bCommitted = plUiTextEdit::Draw(ref_ui, ref_ui.GetId("settings.address"), plUiRect(x + 120.0f, y, 280.0f, 32.0f), m_SettingsAddressEdit, options).m_bCommitted;
             if (bCommitted && plUiStringView(m_SettingsAddressEdit.m_sText) != plUiStringView(m_sCoordinatorAddress))
             {
                 SetCoordinatorAddress(m_SettingsAddressEdit.m_sText);

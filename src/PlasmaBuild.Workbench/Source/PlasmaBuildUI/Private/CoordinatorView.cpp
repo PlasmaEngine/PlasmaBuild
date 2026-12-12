@@ -73,11 +73,10 @@ namespace PlasmaBuild::Workbench
                 ref_ui.Label(plUiFontSlot::Body, plUiRect(x, y, fColumn, 44.0f), sLead, 14.0f, p.m_InkSoft, plUiTextHAlign::Left, plUiTextVAlign::Top, true);
                 y += 58.0f;
 
-                if (ref_ui.Button(ref_ui.GetId("coord.start"), plUiRect(x, y, 250.0f, 36.0f), "Start a coordinator on this PC", plUiButtonStyle::Primary,
-                        plUiIcons::kPlay, m_sCliPath.empty()))
+                if (ref_ui.Button(ref_ui.GetId("coord.start"), plUiRect(x, y, 250.0f, 36.0f), "Start a coordinator on this PC",
+                        {.m_Style = plUiButtonStyle::Primary, .m_sIconPath = plUiIcons::kPlay, .m_bDisabled = m_sCliPath.empty()}))
                     StartCoordinator();
-                if (m_sCliPath.empty() && ref_ui.Button(ref_ui.GetId("coord.settings"), plUiRect(x + 260.0f, y, 110.0f, 36.0f), "Settings",
-                                                plUiButtonStyle::Secondary))
+                if (m_sCliPath.empty() && ref_ui.Button(ref_ui.GetId("coord.settings"), plUiRect(x + 260.0f, y, 110.0f, 36.0f), "Settings"))
                     SelectScreen(Screen::Settings);
                 y += 64.0f;
 
@@ -88,10 +87,9 @@ namespace PlasmaBuild::Workbench
                 plUiTextEditOptions options;
                 options.m_sPlaceholder = "127.0.0.1:5051";
                 options.m_bEnterCommits = true;
-                bool bCommitted = false;
-                plUiTextEdit::Draw(ref_ui, ref_ui.GetId("coord.address"), plUiRect(x, y, 320.0f, 34.0f), m_CoordinatorAddressEdit, options, &bCommitted);
+                const bool bCommitted = plUiTextEdit::Draw(ref_ui, ref_ui.GetId("coord.address"), plUiRect(x, y, 320.0f, 34.0f), m_CoordinatorAddressEdit, options).m_bCommitted;
                 const bool bEnter = bCommitted && ref_ui.GetInput().WasKeyPressed(plUiKey::Enter);
-                if (ref_ui.Button(ref_ui.GetId("coord.connect"), plUiRect(x + 330.0f, y, 100.0f, 34.0f), "Connect", plUiButtonStyle::Secondary) || bEnter)
+                if (ref_ui.Button(ref_ui.GetId("coord.connect"), plUiRect(x + 330.0f, y, 100.0f, 34.0f), "Connect") || bEnter)
                 {
                     SetCoordinatorAddress(m_CoordinatorAddressEdit.m_sText);
                     ProbeCoordinator();
@@ -140,12 +138,11 @@ namespace PlasmaBuild::Workbench
             ref_ui.Label(plUiFontSlot::Body, plUiRect(x, y + 40.0f, fWidth - 300.0f, 20.0f), sub, 14.0f, p.m_InkSoft);
 
             const float fRight = x + fWidth;
-            if (ref_ui.Button(ref_ui.GetId("coord.stop"), plUiRect(fRight - 150.0f, y, 150.0f, 32.0f), "Stop coordinator", plUiButtonStyle::Secondary,
-                    plUiIcons::kStop, !bOurs))
+            if (ref_ui.Button(ref_ui.GetId("coord.stop"), plUiRect(fRight - 150.0f, y, 150.0f, 32.0f), "Stop coordinator", {.m_sIconPath = plUiIcons::kStop, .m_bDisabled = !bOurs}))
                 StopCoordinator();
             if (!bOurs)
                 ref_ui.SetTooltip("This Workbench did not start a coordinator, so there is none to stop.");
-            if (ref_ui.Button(ref_ui.GetId("coord.refresh"), plUiRect(fRight - 254.0f, y, 94.0f, 32.0f), "Refresh", plUiButtonStyle::Secondary, Icons::kRefresh))
+            if (ref_ui.Button(ref_ui.GetId("coord.refresh"), plUiRect(fRight - 254.0f, y, 94.0f, 32.0f), "Refresh", {.m_sIconPath = Icons::kRefresh}))
                 ProbeCoordinator();
             y += 80.0f;
         }
@@ -223,11 +220,11 @@ namespace PlasmaBuild::Workbench
                     {"Free memory", 100.0f, 60.0f, plUiTextHAlign::Right, true},
                 };
 
-                plUiTableStyle style;
-                style.m_fRowHeight = 40.0f;
-                const float fTable = style.m_fHeaderHeight + style.m_fRowHeight * status.m_Agents.size() + 4.0f;
-                plUiTable::Draw(ref_ui, ref_ui.GetId("coord.agents"), plUiRect(x, y, fLeft, fTable), plUiSpan(columns), static_cast<std::uint32_t>(status.m_Agents.size()), m_AgentsTable,
-                    [&](std::uint32_t uiRow, std::uint32_t uiColumn, const plUiRect& cell, plUiTableCellContext& ref_ctx)
+                plUiTableOptions options = Kit::TableOptions();
+                options.m_fRowHeight = 40.0f;
+                const float fTable = options.m_fHeaderHeight + options.m_fRowHeight * status.m_Agents.size() + 4.0f;
+                plUiTable::Draw(ref_ui, ref_ui.GetId("coord.agents"), plUiRect(x, y, fLeft, fTable), plUiSpan(columns), static_cast<std::uint32_t>(status.m_Agents.size()),
+                    {.m_DrawCell = [&](std::uint32_t uiRow, std::uint32_t uiColumn, const plUiRect& cell, plUiTableCellContext& ref_ctx)
                     {
                         const CoordinatorAgent& agent = status.m_Agents[uiRow];
                         plUiString text;
@@ -260,8 +257,8 @@ namespace PlasmaBuild::Workbench
                                 break;
                             default: ref_ctx.Text(Format::Bytes(agent.m_uiAvailableMemoryBytes)); break;
                         }
-                    },
-                    style);
+                    }},
+                    m_AgentsTable, options);
                 y += fTable + 12.0f;
             }
         }
@@ -305,9 +302,9 @@ namespace PlasmaBuild::Workbench
                 const bool bRunning = operation.m_sState == "Executing";
                 const bool bQueued = operation.m_sState == "Queued";
                 const bool bFailed = operation.m_sState == "Failed";
-                const char* szIcon = bRunning ? plUiIcons::kRefresh : bQueued ? plUiIcons::kTail : bFailed ? Icons::kError : Icons::kCheckCircle;
+                plUiStringView sIcon = bRunning ? plUiIcons::kRefresh : bQueued ? plUiIcons::kTail : bFailed ? Icons::kError : Icons::kCheckCircle;
                 const plUiColor8 iconColor = bRunning ? p.m_Ember : bFailed ? p.m_Err : bQueued ? p.m_InkMuted : p.m_Ok;
-                Kit::Icon(ref_ui, szIcon, plUiRect(fRightX, y + 3.0f, 12.0f, 12.0f), iconColor);
+                Kit::Icon(ref_ui, sIcon, plUiRect(fRightX, y + 3.0f, 12.0f, 12.0f), iconColor);
 
                 const float fAgent = operation.m_sAgentId.empty() ? 0.0f : ref_ui.MeasureTextWidth(plUiFontSlot::Mono, operation.m_sAgentId, 12.0f) + 8.0f;
                 ref_ui.Label(plUiFontSlot::Mono, plUiRect(fRightX + 24.0f, y, fRightWidth - 24.0f - fAgent, 18.0f),

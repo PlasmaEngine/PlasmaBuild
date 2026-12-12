@@ -69,7 +69,7 @@ namespace PlasmaBuild::Workbench
 
     plUiTheme MakeTheme(const Palette& p)
     {
-        plUiTheme t = plUiTheme::Resolve(p.m_bLight);
+        plUiTheme t = plUiTheme::Make(p.m_bLight);
         t.m_Field = p.m_Background;
         t.m_Surface = p.m_Panel;
         t.m_Raised = p.m_Raised;

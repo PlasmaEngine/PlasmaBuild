@@ -433,9 +433,11 @@ namespace PlasmaBuild::Workbench
         // The explorer grows with the window until it is dragged to a width of its own.
         const float fAuto = plUiMath::Clamp(rect.width * 0.17f, 240.0f, 340.0f);
         float fExplorer = m_fExplorerWidth > 0.0f ? plUiMath::Min(m_fExplorerWidth, rect.width * 0.5f) : fAuto;
-        plUiRect explorer;
-        plUiRect rest;
-        if (ref_ui.Splitter(ref_ui.GetId("project.explorer.split"), rect, true, fExplorer, 220.0f, 480.0f, explorer, rest, fAuto))
+        const plUiSplitterResult explorerSplit =
+            ref_ui.Splitter(ref_ui.GetId("project.explorer.split"), rect, fExplorer, {.m_bVertical = true, .m_fMinA = 220.0f, .m_fMinB = 480.0f, .m_fDefaultSplit = fAuto});
+        const plUiRect explorer = explorerSplit.m_A;
+        const plUiRect rest = explorerSplit.m_B;
+        if (explorerSplit.m_bChanged)
             m_fExplorerWidth = plUiMath::Abs(fExplorer - fAuto) < 0.5f ? 0.0f : fExplorer; // a double-click goes back to following the window
 
         ref_ui.GetBuilder().AddRect(explorer, p.m_Panel);
@@ -448,14 +450,13 @@ namespace PlasmaBuild::Workbench
             return;
         }
 
-        plUiRect detail;
-        plUiRect source;
         m_fSourceSplit = plUiMath::Min(m_fSourceSplit, rest.width - 380.0f);
         float fDetailWidth = rest.width - m_fSourceSplit;
-        ref_ui.Splitter(ref_ui.GetId("project.split"), rest, true, fDetailWidth, 380.0f, 280.0f, detail, source, rest.width - 420.0f);
+        const plUiSplitterResult sourceSplit =
+            ref_ui.Splitter(ref_ui.GetId("project.split"), rest, fDetailWidth, {.m_bVertical = true, .m_fMinA = 380.0f, .m_fMinB = 280.0f, .m_fDefaultSplit = rest.width - 420.0f});
         m_fSourceSplit = rest.width - fDetailWidth;
-        DrawDetail(ref_ui, detail);
-        DrawSourcePane(ref_ui, source);
+        DrawDetail(ref_ui, sourceSplit.m_A);
+        DrawSourcePane(ref_ui, sourceSplit.m_B);
     }
 
     void Workbench::DrawExplorer(plUiContext& ref_ui, const plUiRect& rect)
@@ -465,7 +466,7 @@ namespace PlasmaBuild::Workbench
         const float fWidth = rect.width - 24.0f;
         float y = rect.y + 12.0f;
 
-        const char* modes[] = {"Build model", "Files"};
+        const plUiStringView modes[] = {"Build model", "Files"};
         if (ref_ui.Segmented(ref_ui.GetId("explorer.mode"), plUiRect(x, y, fWidth, 28.0f), plUiSpan(modes), m_uiExplorerMode) && m_uiExplorerMode == 1)
         {
             m_bFilesDirty = true;
@@ -502,10 +503,10 @@ namespace PlasmaBuild::Workbench
         // New module, with the other kinds in a menu
         ref_ui.HLine(footer.x, footer.y, footer.width, p.m_Line);
         const plUiRect button(x, footer.y + 12.0f, fWidth - 36.0f, 32.0f);
-        if (ref_ui.Button(ref_ui.GetId("explorer.newmodule"), button, "New module", plUiButtonStyle::Secondary, plUiIcons::kPlus, m_sProjectPath.empty()))
+        if (ref_ui.Button(ref_ui.GetId("explorer.newmodule"), button, "New module", {.m_sIconPath = plUiIcons::kPlus, .m_bDisabled = m_sProjectPath.empty()}))
             OpenSheet(Sheet::NewModule);
-        if (ref_ui.Button(ref_ui.GetId("explorer.newmore"), plUiRect(button.Right() + 4.0f, button.y, 32.0f, 32.0f), "", plUiButtonStyle::Secondary,
-                plUiIcons::kChevronDown, m_sProjectPath.empty()))
+        if (ref_ui.Button(ref_ui.GetId("explorer.newmore"), plUiRect(button.Right() + 4.0f, button.y, 32.0f, 32.0f), "",
+                {.m_sIconPath = plUiIcons::kChevronDown, .m_bDisabled = m_sProjectPath.empty()}))
             ref_ui.OpenPopup(ref_ui.GetId("menu.newrule"));
         if (ref_ui.BeginContextMenu(ref_ui.GetId("menu.newrule"), plUiRect()))
         {
@@ -545,7 +546,7 @@ namespace PlasmaBuild::Workbench
             ref_ui.Label(plUiFontSlot::SemiBold, plUiRect(x + 8.0f, y + 10.0f, fWidth, 18.0f), sTitle, 12.0f, p.m_InkMuted);
             y += kGroup;
         };
-        auto row = [&](plUiStringView sKind, plUiStringView sName, const char* szIcon, plUiStringView sNote, bool bWarning, plUiStringView sTooltip)
+        auto row = [&](plUiStringView sKind, plUiStringView sName, plUiStringView sIcon, plUiStringView sNote, bool bWarning, plUiStringView sTooltip)
         {
             const plUiRect r(x, y, fWidth, kRow - 2.0f);
             const bool bSelected = m_sSelectedKind == sKind && plUiString8::IsEqualNoCase(m_sSelectedName, sName);
@@ -559,7 +560,7 @@ namespace PlasmaBuild::Workbench
                 ref_ui.GetBuilder().AddRect(r, Kit::WithAlpha(p.m_Ember, 38), 5.0f);
             else if (bHovered)
                 ref_ui.GetBuilder().AddRect(r, p.m_Hover, 5.0f);
-            Kit::Icon(ref_ui, bWarning ? Icons::kWarning : szIcon, plUiRect(r.x + 9.0f, r.y + 7.0f, 14.0f, 14.0f), bWarning ? p.m_Warn : p.m_InkSoft);
+            Kit::Icon(ref_ui, bWarning ? Icons::kWarning : sIcon, plUiRect(r.x + 9.0f, r.y + 7.0f, 14.0f, 14.0f), bWarning ? p.m_Warn : p.m_InkSoft);
             const float fNote = sNote.empty() ? 0.0f : ref_ui.MeasureTextWidth(plUiFontSlot::Body, sNote, 11.5f) + 10.0f;
             ref_ui.Label(bSelected ? plUiFontSlot::SemiBold : plUiFontSlot::Body, plUiRect(r.x + 31.0f, r.y, r.width - 40.0f - fNote, r.height),
                 Kit::Elide(ref_ui, plUiFontSlot::Body, sName, 13.5f, r.width - 40.0f - fNote), 13.5f, p.m_Ink);
@@ -693,30 +694,30 @@ namespace PlasmaBuild::Workbench
                 return m_FileMatches[uiIndex];
             return m_Files[uiParent == plUiTreeRoot ? 0 : static_cast<std::uint32_t>(uiParent)].m_Children[uiIndex];
         };
-        model.m_GetIcon = [&](std::uint64_t uiItem) -> const char* { return m_Files[static_cast<std::uint32_t>(uiItem)].m_bFolder ? plUiIcons::kFolder : plUiIcons::kFile; };
+        model.m_GetIcon = [&](std::uint64_t uiItem) -> plUiStringView { return m_Files[static_cast<std::uint32_t>(uiItem)].m_bFolder ? plUiIcons::kFolder : plUiIcons::kFile; };
         model.m_GetLabel = [&](std::uint64_t uiItem, plUiString& out_sLabel)
         { out_sLabel = bFlat ? m_Files[static_cast<std::uint32_t>(uiItem)].m_sPath : m_Files[static_cast<std::uint32_t>(uiItem)].m_sName; };
 
         const plUiTableColumn columns[] = {{"Name", 400.0f, 100.0f, plUiTextHAlign::Left, false, true}};
-        plUiTableStyle style;
-        style.m_bShowHeader = false;
+        plUiTableOptions options = Kit::TableOptions();
+        options.m_bShowHeader = false;
         const plUiTreeResult result = plUiTree::Draw(ref_ui, ref_ui.GetId("explorer.files"), plUiRect(rect.x + 4.0f, rect.y, rect.width - 8.0f, rect.height),
-            plUiSpan(columns), model, m_FilesTree, style);
+            plUiSpan(columns), model, m_FilesTree, options);
 
-        auto fileOf = [&](std::uint64_t uiItem) -> const FileNode* { return uiItem != plUiTreeRoot && uiItem < m_Files.size() ? &m_Files[static_cast<std::uint32_t>(uiItem)] : nullptr; };
+        auto fileOf = [&](std::uint64_t uiItem) -> const FileNode* { return uiItem != plUiTreeNoItem && uiItem < m_Files.size() ? &m_Files[static_cast<std::uint32_t>(uiItem)] : nullptr; };
 
         if (result.m_bSelectionChanged)
         {
-            if (const FileNode* pNode = fileOf(m_FilesTree.m_uiFocus); pNode != nullptr && !pNode->m_bFolder)
+            if (const FileNode* pNode = fileOf(m_FilesTree.m_uiFocusItem); pNode != nullptr && !pNode->m_bFolder)
                 SelectRule("file", pNode->m_sPath);
         }
 
-        if (const FileNode* pNode = fileOf(result.m_uiActivated); pNode != nullptr && !pNode->m_bFolder)
+        if (const FileNode* pNode = fileOf(result.m_uiActivatedItem); pNode != nullptr && !pNode->m_bFolder)
         {
             OpenInEditor(pNode->m_sPath);
         }
 
-        if (result.m_uiContextItem != plUiTreeRoot)
+        if (result.m_uiContextItem != plUiTreeNoItem)
         {
             m_uiFileContext = result.m_uiContextItem;
             ref_ui.OpenPopup(ref_ui.GetId("menu.files"));
@@ -881,8 +882,8 @@ namespace PlasmaBuild::Workbench
         }
 
         std::int32_t iClicked = -1;
-        const char* szIcon = sKind == "target" ? Icons::kTarget : sKind == "module" ? Icons::kModule : plUiIcons::kFolder;
-        const float fHeight = Kit::ChipRow(ref_ui, p, ref_ui.GetId(sId), x, y, fWidth, items, szIcon, iClicked);
+        plUiStringView sIcon = sKind == "target" ? Icons::kTarget : sKind == "module" ? Icons::kModule : plUiIcons::kFolder;
+        const float fHeight = Kit::ChipRow(ref_ui, p, ref_ui.GetId(sId), x, y, fWidth, items, sIcon, iClicked);
         if (iClicked >= 0)
         {
             const plUiString sName(items[iClicked]);
@@ -906,7 +907,7 @@ namespace PlasmaBuild::Workbench
         if (!m_sModelError.empty())
         {
             y += Note(ref_ui, p, x, y, fWidth, m_sModelError, true) + 12.0f;
-            if (ref_ui.Button(ref_ui.GetId("overview.reread"), plUiRect(x, y, 180.0f, 32.0f), "Read the rules again", plUiButtonStyle::Secondary, Icons::kRefresh))
+            if (ref_ui.Button(ref_ui.GetId("overview.reread"), plUiRect(x, y, 180.0f, 32.0f), "Read the rules again", {.m_sIconPath = Icons::kRefresh}))
                 RefreshProject();
             return y + 44.0f - fTop;
         }
@@ -914,7 +915,7 @@ namespace PlasmaBuild::Workbench
         if (m_bModelLoaded && m_Model.m_Targets.empty() && m_Model.m_Modules.empty())
         {
             y += Note(ref_ui, p, x, y, fWidth, "This folder has no PlasmaBuild rules yet. Start with a module, then add a target that builds it.", false) + 12.0f;
-            if (ref_ui.Button(ref_ui.GetId("overview.newmodule"), plUiRect(x, y, 150.0f, 32.0f), "New module", plUiButtonStyle::Primary, plUiIcons::kPlus))
+            if (ref_ui.Button(ref_ui.GetId("overview.newmodule"), plUiRect(x, y, 150.0f, 32.0f), "New module", {.m_Style = plUiButtonStyle::Primary, .m_sIconPath = plUiIcons::kPlus}))
                 OpenSheet(Sheet::NewModule);
             return y + 44.0f - fTop;
         }
@@ -965,7 +966,7 @@ namespace PlasmaBuild::Workbench
         if (!workspace.m_sError.empty())
             y += Note(ref_ui, p, x, y, fWidth, workspace.m_sError, true) + 14.0f;
 
-        if (ref_ui.Button(ref_ui.GetId("ws.ide"), plUiRect(x, y, 140.0f, 34.0f), "Open in IDE", plUiButtonStyle::Primary, Icons::kExternal))
+        if (ref_ui.Button(ref_ui.GetId("ws.ide"), plUiRect(x, y, 140.0f, 34.0f), "Open in IDE", {.m_Style = plUiButtonStyle::Primary, .m_sIconPath = Icons::kExternal}))
         {
             m_sGenerateKind = "workspace";
             m_sGenerateName = workspace.m_sName;
@@ -1038,7 +1039,8 @@ namespace PlasmaBuild::Workbench
                      true) +
                  14.0f;
 
-        if (ref_ui.Button(ref_ui.GetId("target.build"), plUiRect(x, y, 160.0f, 34.0f), "Build this target", plUiButtonStyle::Primary, Icons::kBolt, IsBusy()))
+        if (ref_ui.Button(ref_ui.GetId("target.build"), plUiRect(x, y, 160.0f, 34.0f), "Build this target",
+                {.m_Style = plUiButtonStyle::Primary, .m_sIconPath = Icons::kBolt, .m_bDisabled = IsBusy()}))
         {
             SetTarget(target.m_sName);
             StartOperation("Build");
@@ -1245,7 +1247,7 @@ namespace PlasmaBuild::Workbench
             y += Note(ref_ui, p, x, y, fWidth, text, true) + 14.0f;
         }
 
-        if (ref_ui.Button(ref_ui.GetId("module.edit"), plUiRect(x, y, 140.0f, 34.0f), "Edit rule file", plUiButtonStyle::Secondary, Icons::kExternal))
+        if (ref_ui.Button(ref_ui.GetId("module.edit"), plUiRect(x, y, 140.0f, 34.0f), "Edit rule file", {.m_sIconPath = Icons::kExternal}))
             OpenInEditor(module.m_sRulePath);
         if (!module.m_sSourceDirectory.empty() &&
             Kit::QuietButton(ref_ui, p, ref_ui.GetId("module.folder"), plUiRect(x + 150.0f, y, 130.0f, 34.0f), "Show folder", plUiIcons::kFolder))
@@ -1313,7 +1315,7 @@ namespace PlasmaBuild::Workbench
         y += DrawTitle(ref_ui, x, y, fWidth, "File", plUiPath::GetFileNameAndExtension(plUiStringView(m_sSelectedName)));
         y += 8.0f;
 
-        if (ref_ui.Button(ref_ui.GetId("file.open"), plUiRect(x, y, 150.0f, 34.0f), "Open in editor", plUiButtonStyle::Secondary, Icons::kExternal))
+        if (ref_ui.Button(ref_ui.GetId("file.open"), plUiRect(x, y, 150.0f, 34.0f), "Open in editor", {.m_sIconPath = Icons::kExternal}))
             OpenInEditor(m_sSelectedName);
         if (Kit::QuietButton(ref_ui, p, ref_ui.GetId("file.folder"), plUiRect(x + 160.0f, y, 140.0f, 34.0f), "Show in folder", plUiIcons::kFolder))
             ShowFolder(sPath);
@@ -1520,7 +1522,8 @@ namespace PlasmaBuild::Workbench
         float oy = y;
         if (bScroll)
         {
-            const plUiVec2 vOrigin = ref_ui.BeginScrollArea2D(ref_ui.GetId(plUiString8::Concat("graph.scroll.", sKind)), canvas, plUiVec2(fCanvasWidth, fGraphHeight), m_vGraphScroll, false);
+            const plUiVec2 vOrigin = ref_ui.BeginScrollArea2D(ref_ui.GetId(plUiString8::Concat("graph.scroll.", sKind)), canvas, plUiVec2(fCanvasWidth, fGraphHeight), m_vGraphScroll,
+                {.m_bFrame = false});
             ox = vOrigin.x;
             oy = vOrigin.y;
         }
@@ -1684,9 +1687,9 @@ namespace PlasmaBuild::Workbench
         ref_ui.Label(plUiFontSlot::Mono, plUiRect(header.x + 36.0f, header.y, header.width - 150.0f, header.height),
             Kit::Elide(ref_ui, plUiFontSlot::Mono, sRelative, 12.5f, header.width - 150.0f), 12.5f, p.m_Ink);
         ref_ui.SetTooltip(m_sSourcePath);
-        if (ref_ui.Button(ref_ui.GetId("source.edit"), plUiRect(header.Right() - 104.0f, header.y + 10.0f, 60.0f, 28.0f), "Edit", plUiButtonStyle::Secondary))
+        if (ref_ui.Button(ref_ui.GetId("source.edit"), plUiRect(header.Right() - 104.0f, header.y + 10.0f, 60.0f, 28.0f), "Edit"))
             OpenInEditor(m_sSourcePath);
-        if (ref_ui.IconButton(ref_ui.GetId("source.close"), plUiRect(header.Right() - 38.0f, header.y + 10.0f, 28.0f, 28.0f), plUiIcons::kClose))
+        if (ref_ui.IconButton(ref_ui.GetId("source.close"), plUiRect(header.Right() - 38.0f, header.y + 10.0f, 28.0f, 28.0f), {.m_sIconPath = plUiIcons::kClose}))
         {
             m_sSourcePath.clear();
             m_Source.Clear();

@@ -118,10 +118,10 @@ namespace PlasmaBuild::Workbench
             ref_ui.Label(plUiFontSlot::SemiBold, plUiRect(x, main.y + 28.0f, fWidth, 32.0f), "The rules could not be read", 24.0f, p.m_Ink);
             ref_ui.Label(plUiFontSlot::Mono, plUiRect(x, main.y + 72.0f, fWidth, main.height - 160.0f), m_sModelError, 12.5f, p.m_InkSoft, plUiTextHAlign::Left,
                 plUiTextVAlign::Top, true);
-            if (ref_ui.Button(ref_ui.GetId("build.reread"), plUiRect(x, main.Bottom() - 70.0f, 190.0f, 34.0f), "Read the rules again", plUiButtonStyle::Primary,
-                    Icons::kRefresh))
+            if (ref_ui.Button(ref_ui.GetId("build.reread"), plUiRect(x, main.Bottom() - 70.0f, 190.0f, 34.0f), "Read the rules again",
+                    {.m_Style = plUiButtonStyle::Primary, .m_sIconPath = Icons::kRefresh}))
                 RefreshProject();
-            if (ref_ui.Button(ref_ui.GetId("build.settings"), plUiRect(x + 200.0f, main.Bottom() - 70.0f, 120.0f, 34.0f), "Settings", plUiButtonStyle::Secondary))
+            if (ref_ui.Button(ref_ui.GetId("build.settings"), plUiRect(x + 200.0f, main.Bottom() - 70.0f, 120.0f, 34.0f), "Settings"))
                 SelectScreen(Screen::Settings);
             DrawBuildAside(ref_ui, aside);
             return;
@@ -144,8 +144,8 @@ namespace PlasmaBuild::Workbench
                 ref_ui.Label(plUiFontSlot::SemiBold, area, title, 24.0f, p.m_Ink, plUiTextHAlign::Left, plUiTextVAlign::Top);
                 ref_ui.Label(plUiFontSlot::Body, plUiRect(x, main.y + 70.0f, fWidth, 22.0f),
                     "Build it to see every action on a timeline: what ran on this PC, what came from the cache and what failed.", 14.0f, p.m_InkSoft);
-                if (ref_ui.Button(ref_ui.GetId("build.first"), plUiRect(x, main.y + 110.0f, 130.0f, 36.0f), "Build", plUiButtonStyle::Primary, Icons::kBolt,
-                        m_sTarget.empty() || IsBusy()))
+                if (ref_ui.Button(ref_ui.GetId("build.first"), plUiRect(x, main.y + 110.0f, 130.0f, 36.0f), "Build",
+                        {.m_Style = plUiButtonStyle::Primary, .m_sIconPath = Icons::kBolt, .m_bDisabled = m_sTarget.empty() || IsBusy()}))
                     StartOperation("Build");
             }
 
@@ -257,7 +257,7 @@ namespace PlasmaBuild::Workbench
 
         plUiString title;
         plUiString summary;
-        const char* szIcon = Icons::kCheckCircle;
+        plUiStringView sIcon = Icons::kCheckCircle;
         plUiColor8 iconColor = p.m_Ok;
         switch (m_Build.m_Phase)
         {
@@ -270,7 +270,7 @@ namespace PlasmaBuild::Workbench
                 if (fRemaining >= 0.0)
                     plUiString8::AppendFormat(summary, ", about {} left", Format::Duration(fRemaining));
                 summary += ".";
-                szIcon = nullptr;
+                sIcon = {};
                 plUiString percent;
                 percent = plUiString8::Format("{}%", static_cast<std::uint32_t>(fFraction * 100.0f + 0.5f));
                 const float fTitle = ref_ui.MeasureTextWidth(plUiFontSlot::SemiBold, title, 24.0f);
@@ -302,7 +302,7 @@ namespace PlasmaBuild::Workbench
 
             case BuildPhase::Failed:
                 title = "Build failed";
-                szIcon = Icons::kError;
+                sIcon = Icons::kError;
                 iconColor = p.m_Err;
                 if (uiErrors > 0)
                     summary = plUiString8::Format("{} stopped the build after {}.", Format::Count(uiErrors, "error", "errors"), Format::Duration(m_Build.m_fElapsedMs));
@@ -314,7 +314,7 @@ namespace PlasmaBuild::Workbench
 
             case BuildPhase::Cancelled:
                 title = "Build cancelled";
-                szIcon = Icons::kStop;
+                sIcon = Icons::kStop;
                 iconColor = p.m_Warn;
                 summary = plUiString8::Format("Cancelled after {}. {} had finished.", Format::Duration(m_Build.m_fElapsedMs), Format::Count(counts.Finished(), "action", "actions"));
                 break;
@@ -323,10 +323,10 @@ namespace PlasmaBuild::Workbench
         }
 
         float tx = rect.x;
-        if (szIcon != nullptr)
+        if (!sIcon.empty())
         {
             ref_ui.GetBuilder().AddRect(plUiRect(rect.x, y + 2.0f, 30.0f, 30.0f), Kit::WithAlpha(iconColor, 40), 15.0f);
-            Kit::Icon(ref_ui, szIcon, plUiRect(rect.x + 7.0f, y + 9.0f, 16.0f, 16.0f), iconColor);
+            Kit::Icon(ref_ui, sIcon, plUiRect(rect.x + 7.0f, y + 9.0f, 16.0f, 16.0f), iconColor);
             tx += 40.0f;
         }
 
@@ -411,16 +411,16 @@ namespace PlasmaBuild::Workbench
             y = well.Bottom() + 12.0f;
         }
 
-        if (ref_ui.Button(ref_ui.GetId("card.open"), plUiRect(x, y, 150.0f, 32.0f), "Open in editor", plUiButtonStyle::Primary, Icons::kExternal))
+        if (ref_ui.Button(ref_ui.GetId("card.open"), plUiRect(x, y, 150.0f, 32.0f), "Open in editor", {.m_Style = plUiButtonStyle::Primary, .m_sIconPath = Icons::kExternal}))
             OpenInEditor(pError->m_sFile, pError->m_uiLine);
-        if (ref_ui.Button(ref_ui.GetId("card.copy"), plUiRect(x + 160.0f, y, 130.0f, 32.0f), "Copy error", plUiButtonStyle::Secondary, Icons::kCopy))
+        if (ref_ui.Button(ref_ui.GetId("card.copy"), plUiRect(x + 160.0f, y, 130.0f, 32.0f), "Copy error", {.m_sIconPath = Icons::kCopy}))
         {
             plUiString text;
             text = plUiString8::Format("{}({}): error {}: {}", pError->m_sFile, pError->m_uiLine, pError->m_sCode, pError->m_sMessage);
             CopyText(text);
         }
 
-        if (Kit::QuietButton(ref_ui, p, ref_ui.GetId("card.again"), plUiRect(x + 300.0f, y, 110.0f, 32.0f), "Build again", nullptr, IsBusy()))
+        if (Kit::QuietButton(ref_ui, p, ref_ui.GetId("card.again"), plUiRect(x + 300.0f, y, 110.0f, 32.0f), "Build again", {}, IsBusy()))
             StartOperation("Build");
         Kit::KeyHint(ref_ui, x + 390.0f, y + 16.0f, "F7", p.m_InkMuted);
         return fHeight;
@@ -562,11 +562,11 @@ namespace PlasmaBuild::Workbench
             if (l > 0)
                 ref_ui.HLine(rect.x, y, rect.width, p.m_Line);
 
-            const char* szIcon = l == (lanes[0].m_bCache ? 1u : 0u) && !lane.m_bCache ? Icons::kMonitor : nullptr;
+            plUiStringView sIcon = l == (lanes[0].m_bCache ? 1u : 0u) && !lane.m_bCache ? Icons::kMonitor : plUiStringView();
             float lx = rect.x + 12.0f;
-            if (szIcon != nullptr)
+            if (!sIcon.empty())
             {
-                Kit::Icon(ref_ui, szIcon, plUiRect(lx, y + 12.0f, 12.0f, 12.0f), p.m_InkSoft);
+                Kit::Icon(ref_ui, sIcon, plUiRect(lx, y + 12.0f, 12.0f, 12.0f), p.m_InkSoft);
                 lx += 17.0f;
             }
 
@@ -615,7 +615,7 @@ namespace PlasmaBuild::Workbench
                 plUiString8::AppendFormat(tip, "\non {}", action.m_sAgent);
             const plUiId tipId = ref_ui.GetId(action.m_sKey);
             ref_ui.Tooltip(tipId, tip);
-            if (ref_ui.GetInput().WasPressed(plUiMouseButton::Left))
+            if (ref_ui.GetInput().WasButtonPressed(plUiMouseButton::Left))
             {
                 SelectAction(action.m_sKey);
             }
@@ -639,8 +639,7 @@ namespace PlasmaBuild::Workbench
             {"History", m_History.empty() ? plUiStringView() : plUiStringView(history)},
         };
 
-        std::uint32_t uiClosed = plUiInvalidIndex;
-        ref_ui.TabBar(ref_ui.GetId("build.tabs"), plUiRect(rect.x, rect.y, rect.width, 32.0f), plUiSpan(tabs), m_uiBuildTab, uiClosed);
+        ref_ui.TabBar(ref_ui.GetId("build.tabs"), plUiRect(rect.x, rect.y, rect.width, 32.0f), plUiSpan(tabs), m_uiBuildTab);
         const plUiRect body(rect.x, rect.y + 38.0f, rect.width, rect.height - 38.0f);
         switch (m_uiBuildTab)
         {
@@ -696,7 +695,7 @@ namespace PlasmaBuild::Workbench
         { return uiParent == plUiTreeRoot ? static_cast<std::uint32_t>(files.size()) : (uiParent >> 32) == 0 ? static_cast<std::uint32_t>(byFile[static_cast<std::uint32_t>(uiParent - 1)].size()) : 0; };
         model.m_GetChild = [&](std::uint64_t uiParent, std::uint32_t uiIndex) -> std::uint64_t
         { return uiParent == plUiTreeRoot ? uiIndex + 1 : (uiParent << 32) | (byFile[static_cast<std::uint32_t>(uiParent - 1)][uiIndex] + 1); };
-        model.m_GetIcon = [&](std::uint64_t uiItem) -> const char*
+        model.m_GetIcon = [&](std::uint64_t uiItem) -> plUiStringView
         {
             if ((uiItem >> 32) == 0)
                 return Icons::kFile;
@@ -727,20 +726,20 @@ namespace PlasmaBuild::Workbench
         };
 
         const plUiTableColumn columns[] = {{"Problem", 600.0f, 120.0f, plUiTextHAlign::Left, false, true}, {"Where", 90.0f, 60.0f, plUiTextHAlign::Right, false, false}};
-        plUiTableStyle style;
-        style.m_bShowHeader = false;
-        const plUiTreeResult result = plUiTree::Draw(ref_ui, ref_ui.GetId("build.problems"), rect, plUiSpan(columns), model, m_ProblemsTree, style);
+        plUiTableOptions options = Kit::TableOptions();
+        options.m_bShowHeader = false;
+        const plUiTreeResult result = plUiTree::Draw(ref_ui, ref_ui.GetId("build.problems"), rect, plUiSpan(columns), model, m_ProblemsTree, options);
 
         auto problemOf = [&](std::uint64_t uiItem) -> const Diagnostic*
-        { return uiItem != plUiTreeRoot && (uiItem >> 32) != 0 ? &problems[static_cast<std::uint32_t>(uiItem & 0xFFFFFFFF) - 1] : nullptr; };
+        { return uiItem != plUiTreeNoItem && (uiItem >> 32) != 0 ? &problems[static_cast<std::uint32_t>(uiItem & 0xFFFFFFFF) - 1] : nullptr; };
 
-        if (result.m_bSelectionChanged && m_ProblemsTree.m_uiFocus != plUiTreeRoot)
+        if (result.m_bSelectionChanged && m_ProblemsTree.m_uiFocusItem != plUiTreeNoItem)
         {
-            if (const Diagnostic* pProblem = problemOf(m_ProblemsTree.m_uiFocus); pProblem != nullptr && !pProblem->m_sActionKey.empty())
+            if (const Diagnostic* pProblem = problemOf(m_ProblemsTree.m_uiFocusItem); pProblem != nullptr && !pProblem->m_sActionKey.empty())
                 SelectAction(pProblem->m_sActionKey);
         }
 
-        if (const Diagnostic* pProblem = problemOf(result.m_uiActivated))
+        if (const Diagnostic* pProblem = problemOf(result.m_uiActivatedItem))
         {
             OpenInEditor(pProblem->m_sFile, pProblem->m_uiLine);
         }
@@ -774,7 +773,7 @@ namespace PlasmaBuild::Workbench
             plUiString label;
             label = plUiString8::Format("{}  {}", filters[i].m_szLabel, filters[i].m_uiCount);
             bool bClicked = false;
-            cx += Kit::Chip(ref_ui, p, ref_ui.GetId(filters[i].m_szLabel), cx, rect.y, label, nullptr, &bClicked, m_uiActionsFilter == i) + 6.0f;
+            cx += Kit::Chip(ref_ui, p, ref_ui.GetId(filters[i].m_szLabel), cx, rect.y, label, {}, &bClicked, m_uiActionsFilter == i) + 6.0f;
             if (bClicked)
                 m_uiActionsFilter = i;
         }
@@ -841,8 +840,8 @@ namespace PlasmaBuild::Workbench
         };
 
         const plUiTableResult result = plUiTable::Draw(ref_ui, ref_ui.GetId("build.actions"), plUiRect(rect.x, rect.y + 34.0f, rect.width, rect.height - 34.0f),
-            plUiSpan(columns), static_cast<std::uint32_t>(m_ActionRows.size()), m_ActionsTable,
-            [&](std::uint32_t uiRow, std::uint32_t uiColumn, const plUiRect&, plUiTableCellContext& ref_ctx) {
+            plUiSpan(columns), static_cast<std::uint32_t>(m_ActionRows.size()),
+            {.m_DrawCell = [&](std::uint32_t uiRow, std::uint32_t uiColumn, const plUiRect&, plUiTableCellContext& ref_ctx) {
                 const BuildAction& action = actions[m_ActionRows[uiRow]];
                 switch (uiColumn)
                 {
@@ -858,7 +857,8 @@ namespace PlasmaBuild::Workbench
                         ref_ctx.Text(StateText(action.m_State));
                         break;
                 }
-            });
+            }},
+            m_ActionsTable, Kit::TableOptions());
 
         if (result.m_bSelectionChanged && m_ActionsTable.m_uiFocusRow < m_ActionRows.size())
         {
@@ -884,8 +884,8 @@ namespace PlasmaBuild::Workbench
             {"Problems", 120.0f, 60.0f, plUiTextHAlign::Left, false},
         };
 
-        plUiTable::Draw(ref_ui, ref_ui.GetId("build.history"), rect, plUiSpan(columns), static_cast<std::uint32_t>(m_History.size()), m_HistoryTable,
-            [&](std::uint32_t uiRow, std::uint32_t uiColumn, const plUiRect&, plUiTableCellContext& ref_ctx) {
+        plUiTable::Draw(ref_ui, ref_ui.GetId("build.history"), rect, plUiSpan(columns), static_cast<std::uint32_t>(m_History.size()),
+            {.m_DrawCell = [&](std::uint32_t uiRow, std::uint32_t uiColumn, const plUiRect&, plUiTableCellContext& ref_ctx) {
                 const BuildRecord& record = m_History[uiRow];
                 plUiString text;
                 switch (uiColumn)
@@ -914,7 +914,8 @@ namespace PlasmaBuild::Workbench
                         ref_ctx.TextDim(text);
                         break;
                 }
-            });
+            }},
+            m_HistoryTable, Kit::TableOptions());
     }
 
     // -----------------------------------------------------------------------------------------------------------------
@@ -1122,7 +1123,7 @@ namespace PlasmaBuild::Workbench
             m_ActionOutput.Flush();
         }
 
-        const char* tabs[] = {"Output", "Errors"};
+        const plUiStringView tabs[] = {"Output", "Errors"};
         if (ref_ui.Segmented(ref_ui.GetId("detail.std"), plUiRect(x, y, 160.0f, 26.0f), plUiSpan(tabs), m_uiStdTab))
         {
             m_sActionOutputKey.clear();

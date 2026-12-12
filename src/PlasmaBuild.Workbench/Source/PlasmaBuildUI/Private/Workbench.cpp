@@ -69,45 +69,45 @@ namespace PlasmaBuild::Workbench
         // The source pane is coloured by HighlightToAnsi(), which also drops any escapes of the file's own.
         m_Source.SetParseAnsi(true);
 
-        m_BuildProcess.m_OnLine = std::bind_front(&Workbench::OnBuildLine, this);
-        m_BuildProcess.m_OnFinished = std::bind_front(&Workbench::OnBuildFinished, this);
+        m_BuildProcess.SetLineCallback(std::bind_front(&Workbench::OnBuildLine, this));
+        m_BuildProcess.SetFinishedCallback(std::bind_front(&Workbench::OnBuildFinished, this));
 
-        m_InspectProcess.m_OnLine = [this](plUiStringView sLine, bool bStdErr)
-        { (bStdErr ? m_sInspectError : m_sInspectOutput) += plUiString8::Concat(sLine, "\n"); };
-        m_InspectProcess.m_OnFinished = std::bind_front(&Workbench::OnInspectFinished, this);
+        m_InspectProcess.SetLineCallback([this](plUiStringView sLine, bool bStdErr)
+        { (bStdErr ? m_sInspectError : m_sInspectOutput) += plUiString8::Concat(sLine, "\n"); });
+        m_InspectProcess.SetFinishedCallback(std::bind_front(&Workbench::OnInspectFinished, this));
 
-        m_PlatformsProcess.m_OnLine = [this](plUiStringView sLine, bool bStdErr)
+        m_PlatformsProcess.SetLineCallback([this](plUiStringView sLine, bool bStdErr)
         {
             if (!bStdErr)
                 m_sPlatformsOutput += plUiString8::Concat(sLine, "\n");
-        };
-        m_PlatformsProcess.m_OnFinished = std::bind_front(&Workbench::OnPlatformsFinished, this);
+        });
+        m_PlatformsProcess.SetFinishedCallback(std::bind_front(&Workbench::OnPlatformsFinished, this));
 
         // Until the CLI lists its generators, and for a CLI that cannot, the ones every CLI has had.
         DefaultGenerators(m_Generators);
-        m_GeneratorsProcess.m_OnLine = [this](plUiStringView sLine, bool bStdErr)
+        m_GeneratorsProcess.SetLineCallback([this](plUiStringView sLine, bool bStdErr)
         {
             if (!bStdErr)
                 m_sGeneratorsOutput += plUiString8::Concat(sLine, "\n");
-        };
-        m_GeneratorsProcess.m_OnFinished = std::bind_front(&Workbench::OnGeneratorsFinished, this);
+        });
+        m_GeneratorsProcess.SetFinishedCallback(std::bind_front(&Workbench::OnGeneratorsFinished, this));
 
-        m_CoordinatorStatusProcess.m_OnLine = [this](plUiStringView sLine, bool bStdErr)
+        m_CoordinatorStatusProcess.SetLineCallback([this](plUiStringView sLine, bool bStdErr)
         {
             if (!bStdErr)
                 m_sCoordinatorStatusOutput += plUiString8::Concat(sLine, "\n");
-        };
-        m_CoordinatorStatusProcess.m_OnFinished = std::bind_front(&Workbench::OnCoordinatorStatusFinished, this);
+        });
+        m_CoordinatorStatusProcess.SetFinishedCallback(std::bind_front(&Workbench::OnCoordinatorStatusFinished, this));
 
-        m_CoordinatorProcess.m_OnLine = [this](plUiStringView sLine, bool)
-        { m_CoordinatorLog.AddLine(sLine); };
-        m_CoordinatorProcess.m_OnFinished = std::bind_front(&Workbench::OnCoordinatorFinished, this);
+        m_CoordinatorProcess.SetLineCallback([this](plUiStringView sLine, bool)
+        { m_CoordinatorLog.AddLine(sLine); });
+        m_CoordinatorProcess.SetFinishedCallback(std::bind_front(&Workbench::OnCoordinatorFinished, this));
 
-        m_CreateProcess.m_OnLine = [this](plUiStringView sLine, bool)
-        { m_sCreateOutput += plUiString8::Concat(sLine, "\n"); };
-        m_CreateProcess.m_OnFinished = std::bind_front(&Workbench::OnCreateFinished, this);
+        m_CreateProcess.SetLineCallback([this](plUiStringView sLine, bool)
+        { m_sCreateOutput += plUiString8::Concat(sLine, "\n"); });
+        m_CreateProcess.SetFinishedCallback(std::bind_front(&Workbench::OnCreateFinished, this));
 
-        m_Watcher.m_OnChanges = std::bind_front(&Workbench::OnProjectFilesChanged, this);
+        m_Watcher.SetChangesCallback(std::bind_front(&Workbench::OnProjectFilesChanged, this));
     }
 
     Workbench::~Workbench()
@@ -120,8 +120,8 @@ namespace PlasmaBuild::Workbench
         m_Watcher.Stop();
         for (plUiProcess* pProcess : {&m_BuildProcess, &m_InspectProcess, &m_PlatformsProcess, &m_GeneratorsProcess, &m_CoordinatorStatusProcess, &m_CoordinatorProcess, &m_CreateProcess})
         {
-            pProcess->m_OnLine = {};
-            pProcess->m_OnFinished = {};
+            pProcess->SetLineCallback({});
+            pProcess->SetFinishedCallback({});
             if (pProcess->IsRunning())
             {
                 pProcess->Cancel();
@@ -238,20 +238,20 @@ namespace PlasmaBuild::Workbench
     void Workbench::RegisterActions()
     {
         m_Actions.Add("build", "Build", plUiShortcut(plUiKey::F7), [this]() { StartOperation("Build"); });
-        m_Actions.Add("rebuild", "Rebuild from scratch", plUiShortcut(plUiKey::B, true, true), [this]() { StartOperation("Rebuild"); });
-        m_Actions.Add("cancel", "Cancel", plUiShortcut(plUiKey::F5, false, true), [this]() { CancelOperation(); });
+        m_Actions.Add("rebuild", "Rebuild from scratch", plUiShortcut(plUiKey::B, plUiModifiers::Ctrl() | plUiModifiers::Shift()), [this]() { StartOperation("Rebuild"); });
+        m_Actions.Add("cancel", "Cancel", plUiShortcut(plUiKey::F5, plUiModifiers::Shift()), [this]() { CancelOperation(); });
         m_Actions.Add("refresh", "Read the rules again", plUiShortcut(plUiKey::F5), [this]() {
             RefreshProject();
             Toast("Reading the rules again.");
         });
-        m_Actions.Add("palette", "Command palette", plUiShortcut(plUiKey::K, true), [this]() { OpenPalette(); });
-        m_Actions.Add("open", "Open a project", plUiShortcut(plUiKey::O, true), [this]() { ChooseProject(); });
-        m_Actions.Add("ide", "Open in IDE", plUiShortcut(plUiKey::O, true, true), [this]() { OpenSheet(Sheet::OpenInIde); });
-        m_Actions.Add("generate", "Generate project files", plUiShortcut(plUiKey::G, true, true), [this]() { OpenSheet(Sheet::ProjectFiles); });
-        m_Actions.Add("screen.build", "Build screen", plUiShortcut(plUiKey::Key1, true), [this]() { SelectScreen(Screen::Build); });
-        m_Actions.Add("screen.project", "Project screen", plUiShortcut(plUiKey::Key2, true), [this]() { SelectScreen(Screen::Project); });
-        m_Actions.Add("screen.coordinator", "Coordinator screen", plUiShortcut(plUiKey::Key3, true), [this]() { SelectScreen(Screen::Coordinator); });
-        m_Actions.Add("screen.settings", "Settings", plUiShortcut(plUiKey::Comma, true), [this]() { SelectScreen(Screen::Settings); });
+        m_Actions.Add("palette", "Command palette", plUiShortcut(plUiKey::K, plUiModifiers::Ctrl()), [this]() { OpenPalette(); });
+        m_Actions.Add("open", "Open a project", plUiShortcut(plUiKey::O, plUiModifiers::Ctrl()), [this]() { ChooseProject(); });
+        m_Actions.Add("ide", "Open in IDE", plUiShortcut(plUiKey::O, plUiModifiers::Ctrl() | plUiModifiers::Shift()), [this]() { OpenSheet(Sheet::OpenInIde); });
+        m_Actions.Add("generate", "Generate project files", plUiShortcut(plUiKey::G, plUiModifiers::Ctrl() | plUiModifiers::Shift()), [this]() { OpenSheet(Sheet::ProjectFiles); });
+        m_Actions.Add("screen.build", "Build screen", plUiShortcut(plUiKey::Key1, plUiModifiers::Ctrl()), [this]() { SelectScreen(Screen::Build); });
+        m_Actions.Add("screen.project", "Project screen", plUiShortcut(plUiKey::Key2, plUiModifiers::Ctrl()), [this]() { SelectScreen(Screen::Project); });
+        m_Actions.Add("screen.coordinator", "Coordinator screen", plUiShortcut(plUiKey::Key3, plUiModifiers::Ctrl()), [this]() { SelectScreen(Screen::Coordinator); });
+        m_Actions.Add("screen.settings", "Settings", plUiShortcut(plUiKey::Comma, plUiModifiers::Ctrl()), [this]() { SelectScreen(Screen::Settings); });
     }
 
     // -----------------------------------------------------------------------------------------------------------------

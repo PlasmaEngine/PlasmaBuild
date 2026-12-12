@@ -307,7 +307,7 @@ namespace PlasmaBuild::Workbench
         float DrawSheetScope(plUiContext& ref_ui, float x, float y, float fWidth, plUiString& out_sKind, plUiString& out_sName);
         float DrawSheetHeader(plUiContext& ref_ui, const plUiRect& rect, plUiStringView sTitle, plUiStringView sSubtitle);
         std::uint32_t TakeSheetClick();
-        void AddSheetButton(plUiStringView sLabel, bool bPrimary, bool bQuiet, bool bDisabled = false, const char* szIcon = nullptr);
+        void AddSheetButton(plUiStringView sLabel, bool bPrimary, bool bQuiet, bool bDisabled = false, plUiStringView sIcon = {});
         bool BrowseFolder(plUiTextEditState& ref_edit, plUiStringView sTitle);
         /// How current a generator's files are for a workspace or target. out_pReplacedBy names the generator that
         /// wrote the same file afterwards.
@@ -392,7 +392,7 @@ namespace PlasmaBuild::Workbench
             bool m_bPrimary = false;
             bool m_bQuiet = false;
             bool m_bDisabled = false;
-            const char* m_szIcon = nullptr;
+            plUiStringView m_sIcon;
         };
         plUiArray<SheetButton> m_SheetButtons; ///< the footer, laid out by the sheet each frame
         std::uint32_t m_uiSheetClicked = plUiInvalidIndex;
@@ -426,7 +426,7 @@ namespace PlasmaBuild::Workbench
         plUiVec2 m_vExplorerScroll = plUiVec2::MakeZero();
         float m_fExplorerContent = 400.0f;
         plUiArray<std::uint32_t> m_FileMatches; ///< files matching the filter, shown flat
-        std::uint64_t m_uiFileContext = 0xFFFFFFFFFFFFFFFFull;
+        std::uint64_t m_uiFileContext = plUiTreeNoItem;
         plUiTreeState m_FilesTree;
         struct FileNode
         {

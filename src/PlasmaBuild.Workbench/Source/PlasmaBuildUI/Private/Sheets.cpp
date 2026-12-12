@@ -24,8 +24,8 @@ namespace PlasmaBuild::Workbench
         constexpr float kFooter = 64.0f;
         constexpr float kRow = 50.0f; // a generator in the Project files sheet
 
-        const char* const kModuleTypes[] = {"Runtime", "Editor", "ThirdParty", "Plugin", "Test"};
-        const char* const kTargetTypes[] = {"Executable", "SharedLibrary", "StaticLibrary", "HeaderOnly"};
+        const plUiStringView kModuleTypes[] = {"Runtime", "Editor", "ThirdParty", "Plugin", "Test"};
+        const plUiStringView kTargetTypes[] = {"Executable", "SharedLibrary", "StaticLibrary", "HeaderOnly"};
 
         struct Template
         {
@@ -179,15 +179,15 @@ namespace PlasmaBuild::Workbench
         for (std::uint32_t i = static_cast<std::uint32_t>(m_SheetButtons.size()); i-- > 0;)
         {
             const SheetButton& button = m_SheetButtons[i];
-            const float fButton = ref_ui.MeasureTextWidth(plUiFontSlot::SemiBold, button.m_sLabel, 13.0f) + (button.m_szIcon != nullptr ? 52.0f : 32.0f);
+            const float fButton = ref_ui.MeasureTextWidth(plUiFontSlot::SemiBold, button.m_sLabel, 13.0f) + (!button.m_sIcon.empty() ? 52.0f : 32.0f);
             bx -= fButton;
             const plUiRect r(bx, footer.y + 14.0f, fButton, 36.0f);
             bool bClicked = false;
             if (button.m_bQuiet)
-                bClicked = Kit::QuietButton(ref_ui, p, ref_ui.GetId(button.m_sLabel), r, button.m_sLabel, button.m_szIcon, button.m_bDisabled);
+                bClicked = Kit::QuietButton(ref_ui, p, ref_ui.GetId(button.m_sLabel), r, button.m_sLabel, button.m_sIcon, button.m_bDisabled);
             else
-                bClicked = ref_ui.Button(ref_ui.GetId(button.m_sLabel), r, button.m_sLabel, button.m_bPrimary ? plUiButtonStyle::Primary : plUiButtonStyle::Secondary,
-                    button.m_szIcon, button.m_bDisabled);
+                bClicked = ref_ui.Button(ref_ui.GetId(button.m_sLabel), r, button.m_sLabel,
+                    {.m_Style = button.m_bPrimary ? plUiButtonStyle::Primary : plUiButtonStyle::Secondary, .m_sIconPath = button.m_sIcon, .m_bDisabled = button.m_bDisabled});
             if (bClicked)
                 m_uiSheetClicked = i;
             bx -= 8.0f;
@@ -205,7 +205,7 @@ namespace PlasmaBuild::Workbench
     {
         const Palette& p = m_Palette;
         ref_ui.Label(plUiFontSlot::SemiBold, plUiRect(rect.x + kPad, rect.y + 18.0f, rect.width - 80.0f, 28.0f), sTitle, 19.0f, p.m_Ink);
-        if (ref_ui.IconButton(ref_ui.GetId("sheet.close"), plUiRect(rect.Right() - 44.0f, rect.y + 16.0f, 28.0f, 28.0f), plUiIcons::kClose, "Close"))
+        if (ref_ui.IconButton(ref_ui.GetId("sheet.close"), plUiRect(rect.Right() - 44.0f, rect.y + 16.0f, 28.0f, 28.0f), {.m_sIconPath = plUiIcons::kClose, .m_sTooltip = "Close"}))
             m_Sheet = Sheet::None;
         float y = rect.y + 52.0f;
         if (!sSubtitle.empty())
@@ -227,14 +227,14 @@ namespace PlasmaBuild::Workbench
         return uiClicked;
     }
 
-    void Workbench::AddSheetButton(plUiStringView sLabel, bool bPrimary, bool bQuiet, bool bDisabled, const char* szIcon)
+    void Workbench::AddSheetButton(plUiStringView sLabel, bool bPrimary, bool bQuiet, bool bDisabled, plUiStringView sIcon)
     {
         SheetButton& button = m_SheetButtons.emplace_back();
         button.m_sLabel = sLabel;
         button.m_bPrimary = bPrimary;
         button.m_bQuiet = bQuiet;
         button.m_bDisabled = bDisabled;
-        button.m_szIcon = szIcon;
+        button.m_sIcon = sIcon;
     }
 
     bool Workbench::BrowseFolder(plUiTextEditState& ref_edit, plUiStringView sTitle)
@@ -292,8 +292,7 @@ namespace PlasmaBuild::Workbench
 
         plUiTextEditOptions nameOptions;
         nameOptions.m_sPlaceholder = sKind == "module" ? "Physics" : sKind == "target" ? "MyGame" : "MyWorkspace";
-        bool bEnter = false;
-        plUiTextEdit::Draw(ref_ui, nameId, plUiRect(x, y, fWidth, 32.0f), m_SheetName, nameOptions, &bEnter);
+        bool bEnter = plUiTextEdit::Draw(ref_ui, nameId, plUiRect(x, y, fWidth, 32.0f), m_SheetName, nameOptions).m_bCommitted;
         bEnter = bEnter && ref_ui.GetInput().WasKeyPressed(plUiKey::Enter);
         y += 38.0f;
         if (!problem.empty() && !name.empty())
@@ -310,7 +309,7 @@ namespace PlasmaBuild::Workbench
         {
             y += Caption(ref_ui, p, x, y, "Type");
             const bool bModule = sKind == "module";
-            const plUiSpan<const char* const> types = bModule ? plUiSpan<const char* const>(kModuleTypes) : plUiSpan<const char* const>(kTargetTypes);
+            const plUiSpan<const plUiStringView> types = bModule ? plUiSpan<const plUiStringView>(kModuleTypes) : plUiSpan<const plUiStringView>(kTargetTypes);
             m_uiSheetType = plUiMath::Min(m_uiSheetType, static_cast<std::uint32_t>(types.size()) - 1);
             ref_ui.Dropdown(ref_ui.GetId("sheet.type"), plUiRect(x, y, 220.0f, 32.0f), types, m_uiSheetType);
             sType = types[m_uiSheetType];
@@ -322,7 +321,7 @@ namespace PlasmaBuild::Workbench
         plUiTextEditOptions folderOptions;
         folderOptions.m_fFontSize = 12.5f;
         plUiTextEdit::Draw(ref_ui, ref_ui.GetId("sheet.folder"), plUiRect(x, y, fWidth - 96.0f, 32.0f), m_SheetFolder, folderOptions);
-        if (ref_ui.Button(ref_ui.GetId("sheet.browse"), plUiRect(x + fWidth - 88.0f, y, 88.0f, 32.0f), "Browse", plUiButtonStyle::Secondary))
+        if (ref_ui.Button(ref_ui.GetId("sheet.browse"), plUiRect(x + fWidth - 88.0f, y, 88.0f, 32.0f), "Browse"))
             BrowseFolder(m_SheetFolder, "Choose a folder");
         y += 38.0f;
         plUiString folder(m_SheetFolder.m_sText);
@@ -387,7 +386,7 @@ namespace PlasmaBuild::Workbench
         for (std::uint32_t i = 0; i < choices.size(); ++i)
         {
             bool bChecked = m_SheetRelated[i];
-            if (ref_ui.Checkbox(ref_ui.GetId(plUiString8::Concat("sheet.rel.", choices[i])), x, y, choices[i], bChecked))
+            if (ref_ui.Checkbox(ref_ui.GetId(plUiString8::Concat("sheet.rel.", choices[i])), plUiRect(x, y, 0.0f, 20.0f), choices[i], bChecked))
                 m_SheetRelated[i] = bChecked;
             if (m_SheetRelated[i])
                 related.push_back(choices[i]);
@@ -482,8 +481,7 @@ namespace PlasmaBuild::Workbench
 
         plUiTextEditOptions nameOptions;
         nameOptions.m_sPlaceholder = "MyProject";
-        bool bEnter = false;
-        plUiTextEdit::Draw(ref_ui, nameId, plUiRect(x, y, fWidth, 32.0f), m_SheetName, nameOptions, &bEnter);
+        bool bEnter = plUiTextEdit::Draw(ref_ui, nameId, plUiRect(x, y, fWidth, 32.0f), m_SheetName, nameOptions).m_bCommitted;
         bEnter = bEnter && ref_ui.GetInput().WasKeyPressed(plUiKey::Enter);
         y += 38.0f;
         if (!problem.empty() && !name.empty())
@@ -497,7 +495,7 @@ namespace PlasmaBuild::Workbench
         plUiTextEditOptions folderOptions;
         folderOptions.m_fFontSize = 12.5f;
         plUiTextEdit::Draw(ref_ui, ref_ui.GetId("sheet.folder"), plUiRect(x, y, fWidth - 96.0f, 32.0f), m_SheetFolder, folderOptions);
-        if (ref_ui.Button(ref_ui.GetId("sheet.browse"), plUiRect(x + fWidth - 88.0f, y, 88.0f, 32.0f), "Browse", plUiButtonStyle::Secondary))
+        if (ref_ui.Button(ref_ui.GetId("sheet.browse"), plUiRect(x + fWidth - 88.0f, y, 88.0f, 32.0f), "Browse"))
             BrowseFolder(m_SheetFolder, "Choose a folder for the project");
         y += 38.0f;
         plUiString folder(m_SheetFolder.m_sText);
@@ -516,7 +514,7 @@ namespace PlasmaBuild::Workbench
         m_uiSheetType = plUiMath::Min<std::uint32_t>(m_uiSheetType, PLUI_ARRAY_SIZE(kTemplates) - 1);
         for (std::uint32_t i = 0; i < PLUI_ARRAY_SIZE(kTemplates); ++i)
         {
-            ref_ui.Radio(ref_ui.GetId(kTemplates[i].m_szName), x, y, kTemplates[i].m_szLabel, i, m_uiSheetType);
+            ref_ui.Radio(ref_ui.GetId(kTemplates[i].m_szName), plUiRect(x, y, 0.0f, 20.0f), kTemplates[i].m_szLabel, i, m_uiSheetType);
             y += 28.0f;
         }
 
@@ -606,7 +604,7 @@ namespace PlasmaBuild::Workbench
 
         plUiString whole(plUiString8::Concat("The workspace ", sWorkspace));
         plUiString only(plUiString8::Concat("Only ", sTarget));
-        const char* scopes[] = {whole.data(), only.data()};
+        const plUiStringView scopes[] = {whole, only};
         if (!sWorkspace.empty() && !sTarget.empty())
         {
             std::uint32_t uiScope = m_uiSheetScope;
@@ -707,7 +705,7 @@ namespace PlasmaBuild::Workbench
         if (pDatabase != nullptr)
         {
             bool bCompileCommands = m_bSheetCompileCommands;
-            if (ref_ui.Checkbox(ref_ui.GetId("sheet.ccjson"), x, y, "Also write compile_commands.json", bCompileCommands))
+            if (ref_ui.Checkbox(ref_ui.GetId("sheet.ccjson"), plUiRect(x, y, 0.0f, 20.0f), "Also write compile_commands.json", bCompileCommands))
             {
                 m_bSheetCompileCommands = bCompileCommands;
                 m_App.GetSettings().SetBool("generateCompileCommands", bCompileCommands);
@@ -934,11 +932,11 @@ namespace PlasmaBuild::Workbench
                     const plUiString sOpen(GeneratorPath(generator.m_sOpenFile, sName));
                     const plUiRect folder(x + fWidth - 26.0f, y + 22.0f, 26.0f, 26.0f);
                     const plUiRect open(folder.x - 28.0f, folder.y, 26.0f, 26.0f);
-                    if (ref_ui.IconButton(ref_ui.GetId(plUiString8::Concat("sheet.gen.folder.", generator.m_sId)), folder, plUiIcons::kFolder,
-                            plUiString8::Concat("Show ", sOpen, " in its folder")))
+                    if (ref_ui.IconButton(ref_ui.GetId(plUiString8::Concat("sheet.gen.folder.", generator.m_sId)), folder,
+                            {.m_sIconPath = plUiIcons::kFolder, .m_sTooltip = plUiString8::Concat("Show ", sOpen, " in its folder")}))
                         ShowFolder(sOpen);
-                    if (ref_ui.IconButton(ref_ui.GetId(plUiString8::Concat("sheet.gen.open.", generator.m_sId)), open, Icons::kExternal,
-                            plUiString8::Concat("Open ", sOpen, generator.IsIde() ? "" : " in your editor")))
+                    if (ref_ui.IconButton(ref_ui.GetId(plUiString8::Concat("sheet.gen.open.", generator.m_sId)), open,
+                            {.m_sIconPath = Icons::kExternal, .m_sTooltip = plUiString8::Concat("Open ", sOpen, generator.IsIde() ? "" : " in your editor")}))
                         OpenGeneratedProject(generator, sName);
                 }
             }
