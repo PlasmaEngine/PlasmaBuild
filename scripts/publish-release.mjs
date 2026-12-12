@@ -1,18 +1,14 @@
 #!/usr/bin/env node
-// Publishes a release and its assets through the GitHub Releases API or the Gitea API (Forgejo uses the same API),
-// depending on which host runs it.
+// Publishes a release and its assets through the GitHub Releases API.
 //
-//   node scripts/publish-release.mjs --tag v0.1.0-preview.31 --assets release-assets
-//       [--changelog CHANGELOG.md] [--host github|gitea] [--server https://gitea.example.com]
-//       [--repository owner/name] [--dry-run]
+//   node scripts/publish-release.mjs --tag v1.0.0 --assets release-assets
+//       [--changelog CHANGELOG.md] [--repository owner/name] [--dry-run]
 //
-// The server and repository default to GITHUB_SERVER_URL and GITHUB_REPOSITORY, which GitHub Actions and Gitea
-// Actions both set. The host defaults to github when GITHUB_API_URL is set and the server is github.com, and to gitea
-// otherwise. On GitHub the API is GITHUB_API_URL (https://api.github.com by default) and assets go to the upload URL
-// the release reports (uploads.github.com). The token comes from RELEASE_TOKEN, or GITHUB_TOKEN on GitHub and
-// GITEA_TOKEN on Gitea. The release notes are the CHANGELOG.md section for the version, or the Unreleased section
-// when there is none; versions with a "-" suffix are prereleases. A SHA256SUMS.txt covering every asset is uploaded
-// too. Running it again for the same tag updates the release and replaces assets with the same name.
+// The repository defaults to GITHUB_REPOSITORY and the API to GITHUB_API_URL (https://api.github.com when unset),
+// which GitHub Actions sets. Assets go to the upload URL the release reports (uploads.github.com). The token comes
+// from RELEASE_TOKEN or GITHUB_TOKEN. The release notes are the CHANGELOG.md section for the version, or the
+// Unreleased section when there is none; versions with a "-" suffix are prereleases. A SHA256SUMS.txt covering every
+// asset is uploaded too. Running it again for the same tag updates the release and replaces assets with the same name.
 
 import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
@@ -34,13 +30,6 @@ export function parseArguments(argv) {
             case '--tag': options.tag = value(); break;
             case '--assets': options.assets = value(); break;
             case '--changelog': options.changelog = value(); break;
-            case '--host': {
-                const host = value();
-                if (host !== 'github' && host !== 'gitea') throw new Error(`--host must be github or gitea, not ${host}.`);
-                options.host = host;
-                break;
-            }
-            case '--server': options.server = value(); break;
             case '--repository': options.repository = value(); break;
             case '--dry-run': options.dryRun = true; break;
             default: throw new Error(`Unknown argument: ${argument}`);
@@ -104,74 +93,8 @@ export async function writeChecksums(assets, directory) {
     return { name: ChecksumFileName, path: file };
 }
 
-export class GiteaClient {
-    constructor({ server, repository, token, fetchImpl = globalThis.fetch }) {
-        if (!server) throw new Error('The server URL is unknown; pass --server or set GITHUB_SERVER_URL.');
-        if (!repository || !repository.includes('/')) throw new Error('The repository is unknown; pass --repository owner/name or set GITHUB_REPOSITORY.');
-        if (!token) throw new Error('Set RELEASE_TOKEN (or GITEA_TOKEN) to a token that can write releases.');
-        const [owner, name] = repository.split('/');
-        this.base = `${server.replace(/\/+$/, '')}/api/v1/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
-        this.token = token;
-        this.fetch = fetchImpl;
-    }
-
-    async request(method, route, { json, body, allowNotFound = false } = {}) {
-        const headers = { Authorization: `token ${this.token}`, Accept: 'application/json' };
-        if (json !== undefined) {
-            headers['Content-Type'] = 'application/json';
-            body = JSON.stringify(json);
-        }
-
-        const url = `${this.base}${route}`;
-        const response = await this.fetch(url, { method, headers, body });
-        if (allowNotFound && response.status === 404) return null;
-        if (!response.ok) throw new Error(`${method} ${url} failed with ${response.status}: ${await response.text()}`);
-        const text = await response.text();
-        return text.length > 0 ? JSON.parse(text) : null;
-    }
-
-    getReleaseByTag(tag) {
-        return this.request('GET', `/releases/tags/${encodeURIComponent(tag)}`, { allowNotFound: true });
-    }
-
-    createRelease(release) {
-        return this.request('POST', '/releases', { json: release });
-    }
-
-    updateRelease(id, release) {
-        return this.request('PATCH', `/releases/${id}`, { json: release });
-    }
-
-    listAssets(id) {
-        return this.request('GET', `/releases/${id}/assets`);
-    }
-
-    deleteAsset(id, assetId) {
-        return this.request('DELETE', `/releases/${id}/assets/${assetId}`);
-    }
-
-    uploadAsset(id, name, content) {
-        const form = new FormData();
-        form.append('attachment', new Blob([content]), name);
-        return this.request('POST', `/releases/${id}/assets?name=${encodeURIComponent(name)}`, { body: form });
-    }
-}
-
 export const GitHubApiUrl = 'https://api.github.com';
 export const GitHubUploadsUrl = 'https://uploads.github.com';
-
-/**
- * Picks the release host: github when GITHUB_API_URL is set and the server is github.com, gitea otherwise. Gitea
- * Actions sets GITHUB_API_URL too, so the server decides.
- */
-export function detectHost({ server, apiUrl }) {
-    if (!apiUrl || !server) return 'gitea';
-    try {
-        return new URL(server).hostname.toLowerCase() === 'github.com' ? 'github' : 'gitea';
-    } catch {
-        return 'gitea';
-    }
-}
 
 export class GitHubClient {
     constructor({ apiUrl = GitHubApiUrl, uploadsUrl = GitHubUploadsUrl, repository, token, fetchImpl = globalThis.fetch }) {
@@ -284,22 +207,18 @@ export async function publishRelease({ client, tag, notes, assets, log = console
 }
 
 /**
- * Resolves the host, API location and repository from the options and the environment.
+ * Resolves the repository, API location and token from the options and the environment.
  */
 export function resolveTarget(options, env = process.env) {
-    const server = options.server ?? env.GITHUB_SERVER_URL;
-    const repository = options.repository ?? env.GITHUB_REPOSITORY;
-    const host = options.host ?? detectHost({ server, apiUrl: env.GITHUB_API_URL });
-    if (host === 'github') {
-        return { host, repository, apiUrl: env.GITHUB_API_URL || GitHubApiUrl, token: env.RELEASE_TOKEN || env.GITHUB_TOKEN };
-    }
-    return { host, repository, server, token: env.RELEASE_TOKEN || env.GITEA_TOKEN };
+    return {
+        repository: options.repository ?? env.GITHUB_REPOSITORY,
+        apiUrl: env.GITHUB_API_URL || GitHubApiUrl,
+        token: env.RELEASE_TOKEN || env.GITHUB_TOKEN
+    };
 }
 
 export function createClient(target, fetchImpl) {
-    return target.host === 'github'
-        ? new GitHubClient({ apiUrl: target.apiUrl, repository: target.repository, token: target.token, fetchImpl })
-        : new GiteaClient({ server: target.server, repository: target.repository, token: target.token, fetchImpl });
+    return new GitHubClient({ apiUrl: target.apiUrl, repository: target.repository, token: target.token, fetchImpl });
 }
 
 export async function run(argv, { env = process.env, log = console.log, fetchImpl } = {}) {
@@ -313,9 +232,8 @@ export async function run(argv, { env = process.env, log = console.log, fetchImp
     const target = resolveTarget(options, env);
 
     if (options.dryRun) {
-        const location = target.host === 'github' ? target.apiUrl : (target.server ?? 'unknown server');
         log(`Release ${options.tag} (${version.includes('-') ? 'prerelease' : 'release'})`);
-        log(`Host: ${target.host} (${location}, ${target.repository ?? 'unknown repository'})`);
+        log(`GitHub: ${target.apiUrl}, ${target.repository ?? 'unknown repository'}`);
         log(notes);
         for (const asset of assets) log(`  ${asset.name}`);
         return null;

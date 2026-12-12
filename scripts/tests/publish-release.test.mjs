@@ -1,4 +1,4 @@
-// Tests for scripts/publish-release.mjs against in-process fakes of the Gitea and GitHub release APIs.
+// Tests for scripts/publish-release.mjs against an in-process fake of the GitHub release API.
 //   node --test scripts/tests/publish-release.test.mjs
 
 import assert from 'node:assert/strict';
@@ -10,9 +10,7 @@ import { test } from 'node:test';
 import {
     ChecksumFileName,
     GitHubClient,
-    GiteaClient,
     collectAssets,
-    detectHost,
     extractReleaseNotes,
     parseArguments,
     publishRelease,
@@ -66,39 +64,15 @@ test('parseArguments requires a tag and an assets directory', () => {
     assert.throws(() => parseArguments(['--tag', 'v1', '--assets', 'out', '--bogus']), /Unknown argument/);
     assert.deepEqual(parseArguments(['--tag', 'v1', '--assets', 'out', '--dry-run']),
         { changelog: 'CHANGELOG.md', dryRun: true, tag: 'v1', assets: 'out' });
-    assert.equal(parseArguments(['--tag', 'v1', '--assets', 'out', '--host', 'github']).host, 'github');
-    assert.throws(() => parseArguments(['--tag', 'v1', '--assets', 'out', '--host', 'gitlab']), /--host/);
+    assert.throws(() => parseArguments(['--tag', 'v1', '--assets', 'out', '--host', 'github']), /Unknown argument/);
 });
 
-test('detectHost picks github only for github.com with GITHUB_API_URL set', () => {
-    assert.equal(detectHost({ server: 'https://github.com', apiUrl: 'https://api.github.com' }), 'github');
-    assert.equal(detectHost({ server: 'https://GitHub.com/', apiUrl: 'https://api.github.com' }), 'github');
-    assert.equal(detectHost({ server: 'https://github.com' }), 'gitea');
-    assert.equal(detectHost({ server: 'https://gitea.example.com', apiUrl: 'https://gitea.example.com/api/v1' }), 'gitea');
-    assert.equal(detectHost({ apiUrl: 'https://api.github.com' }), 'gitea');
-});
-
-test('resolveTarget reads the environment for each host', () => {
-    const githubEnv = {
-        GITHUB_SERVER_URL: 'https://github.com',
-        GITHUB_API_URL: 'https://api.github.com',
-        GITHUB_REPOSITORY: 'owner/repo',
-        GITHUB_TOKEN: 'workflow'
-    };
-    assert.deepEqual(resolveTarget({}, githubEnv),
-        { host: 'github', repository: 'owner/repo', apiUrl: 'https://api.github.com', token: 'workflow' });
-    assert.equal(resolveTarget({}, { ...githubEnv, RELEASE_TOKEN: 'release' }).token, 'release');
-
-    const giteaEnv = {
-        GITHUB_SERVER_URL: 'https://gitea.example.com',
-        GITHUB_API_URL: 'https://gitea.example.com/api/v1',
-        GITHUB_REPOSITORY: 'owner/repo',
-        GITEA_TOKEN: 'gitea'
-    };
-    assert.deepEqual(resolveTarget({}, giteaEnv),
-        { host: 'gitea', repository: 'owner/repo', server: 'https://gitea.example.com', token: 'gitea' });
-    assert.equal(resolveTarget({ host: 'github' }, giteaEnv).host, 'github');
-    assert.equal(resolveTarget({ host: 'github' }, {}).apiUrl, 'https://api.github.com');
+test('resolveTarget reads the GitHub Actions environment', () => {
+    const env = { GITHUB_API_URL: 'https://api.github.com', GITHUB_REPOSITORY: 'owner/repo', GITHUB_TOKEN: 'workflow' };
+    assert.deepEqual(resolveTarget({}, env), { repository: 'owner/repo', apiUrl: 'https://api.github.com', token: 'workflow' });
+    assert.equal(resolveTarget({}, { ...env, RELEASE_TOKEN: 'release' }).token, 'release');
+    assert.equal(resolveTarget({ repository: 'other/repo' }, env).repository, 'other/repo');
+    assert.equal(resolveTarget({}, {}).apiUrl, 'https://api.github.com');
 });
 
 test('GitHubClient explains missing settings', () => {
@@ -106,7 +80,7 @@ test('GitHubClient explains missing settings', () => {
     assert.throws(() => new GitHubClient({ repository: 'a/b' }), /RELEASE_TOKEN/);
 });
 
-test('run --dry-run reports the host and assets without a token or network', async () => {
+test('run --dry-run reports the repository and assets without a token or network', async () => {
     const directory = await mkdtemp(path.join(tmpdir(), 'pb-release-'));
     try {
         const changelogFile = path.join(directory, 'CHANGELOG.md');
@@ -125,29 +99,22 @@ test('run --dry-run reports the host and assets without a token or network', asy
         });
         assert.deepEqual(githubOutput, [
             'Release v0.1.0-preview.31 (prerelease)',
-            'Host: github (https://api.github.com, owner/repo)',
+            'GitHub: https://api.github.com, owner/repo',
             '### Fixed\n\n- A fix.',
             '  PlasmaBuild.zip',
             `  ${ChecksumFileName}`
         ]);
 
-        const giteaOutput = [];
+        const stableOutput = [];
         await run([...argv.slice(0, 1), 'v1.0.0', ...argv.slice(2)], {
-            env: { GITHUB_SERVER_URL: 'https://gitea.example.com', GITHUB_API_URL: 'https://gitea.example.com/api/v1', GITHUB_REPOSITORY: 'owner/repo' },
-            log: line => giteaOutput.push(line),
+            env: { GITHUB_REPOSITORY: 'owner/repo' },
+            log: line => stableOutput.push(line),
             fetchImpl
         });
-        assert.equal(giteaOutput[0], 'Release v1.0.0 (release)');
-        assert.equal(giteaOutput[1], 'Host: gitea (https://gitea.example.com, owner/repo)');
+        assert.equal(stableOutput[0], 'Release v1.0.0 (release)');
     } finally {
         await rm(directory, { recursive: true, force: true });
     }
-});
-
-test('GiteaClient explains missing settings', () => {
-    assert.throws(() => new GiteaClient({ repository: 'a/b', token: 't' }), /server/);
-    assert.throws(() => new GiteaClient({ server: 'http://x', repository: 'ab', token: 't' }), /repository/);
-    assert.throws(() => new GiteaClient({ server: 'http://x', repository: 'a/b' }), /RELEASE_TOKEN/);
 });
 
 test('collectAssets flattens directories and rejects duplicate names', async () => {
@@ -171,111 +138,6 @@ test('collectAssets flattens directories and rejects duplicate names', async () 
         await rm(directory, { recursive: true, force: true });
     }
 });
-
-// A fake Gitea that keeps releases and assets in memory and records every request.
-async function startFakeGitea() {
-    const state = { releases: [], requests: [], nextId: 1 };
-    const server = createServer(async (request, response) => {
-        const chunks = [];
-        for await (const chunk of request) chunks.push(chunk);
-        const body = Buffer.concat(chunks);
-        const url = new URL(request.url, 'http://localhost');
-        state.requests.push({ method: request.method, path: url.pathname, authorization: request.headers.authorization });
-        const send = (status, value) => {
-            response.writeHead(status, { 'Content-Type': 'application/json' });
-            response.end(value === undefined ? '' : JSON.stringify(value));
-        };
-
-        const prefix = '/api/v1/repos/owner/repo/releases';
-        if (!url.pathname.startsWith(prefix)) return send(404, { message: 'not found' });
-        const route = url.pathname.slice(prefix.length);
-        let match;
-        if (request.method === 'GET' && (match = route.match(/^\/tags\/(.+)$/))) {
-            const release = state.releases.find(item => item.tag_name === decodeURIComponent(match[1]));
-            return release ? send(200, release) : send(404, { message: 'not found' });
-        }
-        if (request.method === 'POST' && route === '') {
-            const release = { ...JSON.parse(body), id: state.nextId++, assets: [] };
-            state.releases.push(release);
-            return send(201, release);
-        }
-        const release = state.releases.find(item => route.startsWith(`/${item.id}`));
-        if (!release) return send(404, { message: 'not found' });
-        if (request.method === 'PATCH' && route === `/${release.id}`) {
-            Object.assign(release, JSON.parse(body));
-            return send(200, release);
-        }
-        if (request.method === 'GET' && route === `/${release.id}/assets`) return send(200, release.assets);
-        if (request.method === 'DELETE' && (match = route.match(/\/assets\/(\d+)$/))) {
-            release.assets = release.assets.filter(asset => asset.id !== Number(match[1]));
-            return send(204);
-        }
-        if (request.method === 'POST' && route === `/${release.id}/assets`) {
-            assert.match(request.headers['content-type'], /^multipart\/form-data/);
-            assert.match(body.toString(), /name="attachment"/);
-            const asset = { id: state.nextId++, name: url.searchParams.get('name'), size: body.length, content: body.toString() };
-            release.assets.push(asset);
-            return send(201, asset);
-        }
-        return send(405, { message: 'unexpected' });
-    });
-
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    return { server, state, url: `http://127.0.0.1:${server.address().port}/` };
-}
-
-test('publishRelease creates a prerelease, uploads assets, and replaces them on a second run', async () => {
-    const fake = await startFakeGitea();
-    const directory = await mkdtemp(path.join(tmpdir(), 'pb-release-'));
-    try {
-        await writeFile(path.join(directory, 'PlasmaBuild.zip'), 'first');
-        const client = new GiteaClient({ server: fake.url, repository: 'owner/repo', token: 'secret' });
-        const assets = await collectAssets(directory);
-        const quiet = () => {};
-
-        await publishRelease({ client, tag: 'v0.1.0-preview.31', notes: 'Notes', assets, log: quiet });
-        assert.equal(fake.state.releases.length, 1);
-        const release = fake.state.releases[0];
-        assert.equal(release.name, 'PlasmaBuild 0.1.0-preview.31');
-        assert.equal(release.prerelease, true);
-        assert.equal(release.body, 'Notes');
-        assert.deepEqual(release.assets.map(asset => asset.name), ['PlasmaBuild.zip']);
-        assert.ok(fake.state.requests.every(item => item.authorization === 'token secret'));
-
-        await writeFile(path.join(directory, 'PlasmaBuild.zip'), 'second');
-        await publishRelease({ client, tag: 'v0.1.0-preview.31', notes: 'Updated', assets, log: quiet });
-        assert.equal(fake.state.releases.length, 1);
-        assert.equal(release.body, 'Updated');
-        assert.equal(release.assets.length, 1);
-        assert.match(release.assets[0].content, /second/);
-        assert.ok(fake.state.requests.some(item => item.method === 'DELETE'));
-    } finally {
-        fake.server.close();
-        await rm(directory, { recursive: true, force: true });
-    }
-});
-
-test('publishRelease marks versions without a suffix as releases', async () => {
-    const fake = await startFakeGitea();
-    try {
-        const client = new GiteaClient({ server: fake.url, repository: 'owner/repo', token: 'secret' });
-        await publishRelease({ client, tag: 'v1.0.0', notes: 'Stable', assets: [], log: () => {} });
-        assert.equal(fake.state.releases[0].prerelease, false);
-    } finally {
-        fake.server.close();
-    }
-});
-
-test('GiteaClient reports API errors with the status and message', async () => {
-    const fake = await startFakeGitea();
-    try {
-        const client = new GiteaClient({ server: fake.url, repository: 'owner/repo', token: 'secret' });
-        await assert.rejects(client.listAssets(99), /failed with 404/);
-    } finally {
-        fake.server.close();
-    }
-});
-
 
 // A fake GitHub that serves both the REST API and the uploads host, keeping releases and assets in memory.
 async function startFakeGitHub() {
@@ -344,7 +206,7 @@ async function startFakeGitHub() {
     return { server, state, apiUrl: `${state.origin}/api` };
 }
 
-test('GitHub: publishRelease creates a prerelease, uploads to the upload URL, and replaces assets', async () => {
+test('publishRelease creates a prerelease, uploads to the upload URL, and replaces assets', async () => {
     const fake = await startFakeGitHub();
     const directory = await mkdtemp(path.join(tmpdir(), 'pb-release-'));
     try {
@@ -382,7 +244,7 @@ test('GitHub: publishRelease creates a prerelease, uploads to the upload URL, an
     }
 });
 
-test('GitHub: publishRelease marks versions without a suffix as releases', async () => {
+test('publishRelease marks versions without a suffix as releases', async () => {
     const fake = await startFakeGitHub();
     try {
         const client = new GitHubClient({ apiUrl: fake.apiUrl, repository: 'owner/repo', token: 'secret' });

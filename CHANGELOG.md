@@ -14,6 +14,13 @@ the tag `v<version>`; the release workflow publishes that section as the release
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-12
+
+The first stable release, under the MIT License. It ships the Windows installer and ZIP (the CLI, the Workbench, the
+coordinator and dashboard, and the Visual Studio extension), Linux x64 and arm64 archives, and the CLI and SDK NuGet
+packages. There are no macOS packages yet; build from source on a Mac. The Windows packages are not code-signed, so
+SmartScreen may warn; check downloads against `SHA256SUMS.txt`.
+
 ### Added
 
 - WebAssembly platform (`--platform WebAssembly`, architecture `Wasm32`) built with Emscripten 4.0.10 or newer,
@@ -30,9 +37,18 @@ the tag `v<version>`; the release workflow publishes that section as the release
   `emcc --version`, and one whose `em++ --cflags` fails compiles through `em++`.
 - Visual Studio solutions get a `WebAssembly-Wasm32` platform whose F5 runs the program in the browser, and VS Code
   configurations get WebAssembly IntelliSense and launch entries.
-- The tag-triggered release job also publishes to GitHub Releases when it runs on GitHub Actions (prerelease for
-  versions with a suffix, the changelog section as notes, assets replaced on a rerun); on Gitea Actions it still uses
-  the Gitea API. `scripts/publish-release.mjs` takes `--host github|gitea` to override the detection.
+- The tag-triggered release job publishes to GitHub Releases (prerelease for versions with a suffix, the changelog
+  section as notes, assets replaced on a rerun).
+
+### Changed
+
+- PlasmaBuild is licensed under the MIT License; the CLI and SDK packages carry the licence expression and link the
+  GitHub repository.
+- Releases, CI and the docs workflow target GitHub only.
+
+### Removed
+
+- Gitea support: `scripts/publish-release.mjs` no longer has a Gitea client or the `--host` and `--server` options.
 
 ## [0.1.0-preview.32] - 2026-12-09
 
@@ -216,4 +232,5 @@ the tag `v<version>`; the release workflow publishes that section as the release
   build foundation and the coordinator dashboard; then fixes and improvements from engine integration.
 - 2025-10 to 2025-11: the first PlasmaBuild prototype, the Qt Workbench and packaging.
 
-[Unreleased]: https://github.com/PlasmaEngine/PlasmaBuild/commits/main
+[Unreleased]: https://github.com/PlasmaEngine/PlasmaBuild/compare/v1.0.0...main
+[1.0.0]: https://github.com/PlasmaEngine/PlasmaBuild/releases/tag/v1.0.0
