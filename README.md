@@ -7,6 +7,8 @@
 # PlasmaBuild
 **PlasmaBuild** is a customizable C/C++ build system with pure C# rule definitions, incremental and cached builds, and IDE project generation. Distributed execution is under active development.
 
+[Get started and browse the guides](docs/README.md) · [CLI reference](docs/cli.md) · [Rule API](docs/rule-reference.md) · [Troubleshooting](docs/troubleshooting.md)
+
 ## Features
 
 - **Pure C# Build Rules**: Define modules, targets and workspaces with C# classes (`*.module.cs`, `*.target.cs`, `*.workspace.cs`) and shared helper code in `*.pb.cs` files; rule errors are reported as `path(line,col)`
@@ -39,7 +41,7 @@
 
 The Windows and Linux release binaries are self-contained. Install a native compiler. Use the .NET 10 SDK for source builds, .NET tool installation or plugin development. On Windows install Visual Studio 2022 or later with Desktop development with C++ and the Windows SDK. On Linux install Clang or GCC with development headers.
 
-The [CLI reference](docs/cli.md), [rule API](docs/rule-reference.md), [Workbench, platforms and services](docs/operations.md) and [diagnostic index](docs/diagnostics.md) cover the steps after your first build.
+The [CLI reference](docs/cli.md), [rule API](docs/rule-reference.md), [Workbench](docs/operations.md) and [diagnostic index](docs/diagnostics.md) cover the steps after your first build.
 
 ### Installing PlasmaBuild
 
@@ -114,7 +116,7 @@ plasmabuild explain Hello
 plasmabuild generate compile-commands --target Hello
 ```
 
-Look for `Hello from PlasmaBuild`, then zero compiled and linked actions on the second build. The default Windows x64 Development executable is `Binaries/Windows_Development/Hello.exe`. The last command writes `compile_commands.json`. On Windows, run `plasmabuild generate project --ide vs2022 --target Hello` and open `Hello.sln`. See the [rule examples](docs/rule-reference.md) to extend the generated files.
+Look for `Hello from PlasmaBuild`, then zero compiled and linked actions on the second build. The default Windows x64 Development executable is `Binaries/Windows_Development/Hello.exe`. The last command writes `compile_commands.json`. On Windows, run `plasmabuild generate project --ide vs2022 --target Hello` and open `Hello.sln`. See the [rule examples](docs/rules.md) to extend the generated files.
 
 ## CLI Commands
 
@@ -209,11 +211,11 @@ PlasmaBuild/
 
 ## Distributed Builds (PlasmaBuildNet)
 
-The experimental coordinator runs an embedded agent on this computer. Start `plasmabuild coordinator start --dashboard` in one terminal. In another, check `plasmabuild coordinator status`, then run `plasmabuild build Hello --distribute` from the project. Open http://127.0.0.1:5172/ and stop the coordinator with Ctrl+C. Separate remote agents are unavailable. For sharing outputs between machines use the [HTTP cache](docs/operations.md#local-and-shared-cache).
+The experimental coordinator runs an embedded agent on this computer. Start `plasmabuild coordinator start --dashboard` in one terminal. In another, check `plasmabuild coordinator status`, then run `plasmabuild build Hello --distribute` from the project. Open http://127.0.0.1:5172/ and stop the coordinator with Ctrl+C. Separate remote agents are unavailable. For sharing outputs between machines use the [HTTP cache](docs/cache.md).
 
 ## Configuration
 
-See the [rule API reference](docs/rule-reference.md) for `ModuleRules`, `TargetRules`, `WorkspaceRules`, `BuildContext`, build steps, packaging, `plasmabuild.json` and `.plasmabuildignore`. The [operations guide](docs/operations.md) covers environment variables and SDK selection.
+Use [modules](docs/modules.md), [targets](docs/targets.md) and [workspaces](docs/workspaces.md) to extend the example. The [rule API reference](docs/rule-reference.md) links to build context, build steps, packaging and project settings. The [SDK guide](docs/sdks.md) covers environment variables and SDK selection.
 
 ## Build Configurations
 
@@ -224,14 +226,16 @@ See the [rule API reference](docs/rule-reference.md) for `ModuleRules`, `TargetR
 
 ## Documentation
 
-The documentation site is [docs/index.html](docs/index.html); Markdown pages in `docs/` (such as the [build performance notes](docs/build-performance.md)) become pages of the site. Build the site, with the XML API documentation, into `artifacts/docs-site`:
+Edit the [Markdown guides](docs/README.md) here on GitHub. Both documentation sites use these files. To add a page, create `docs/topic-name.md` with a plain text level-one title and add a list item starting with its Markdown link under a group in [Where to go next](docs/README.md#where-to-go-next). The groups, labels and order drive both sidebars. Use relative Markdown links such as `[Builds](builds.md#measurements)`. Keep headings stable for bookmarks.
+
+With Bash, Node.js 20 or later and npm installed, run `bash scripts/build-docs-site.sh --skip-api` to render the guides and check their links. Open `artifacts/docs-site/docs/index.html` to preview them. The source `docs/index.html` supplies the layout. To include the XML API reference, build first.
 
 ```bash
 dotnet build PlasmaBuild.CrossPlatform.slnf --configuration Release
 bash scripts/build-docs-site.sh
 ```
 
-The Docs workflow uploads the site as the `docs-site` artifact. Set the repository variable `DOCS_PAGES_BRANCH` (for example `pages`) to also publish it from `main` to that branch for GitHub Pages (deploying from a branch); the push uses the `DOCS_DEPLOY_TOKEN` secret or the workflow token.
+The Docs workflow uploads the site as the `docs-site` artifact. Website maintainers import `articles.json` from a reviewed build of that artifact to refresh plasmabuild.com. This step is separate from GitHub Pages. Set the repository variable `DOCS_PAGES_BRANCH` (for example `pages`) to publish from `main` to that branch using `DOCS_DEPLOY_TOKEN` or the workflow token.
 
 ## Releases
 

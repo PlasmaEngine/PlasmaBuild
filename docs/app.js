@@ -7,6 +7,20 @@
     const navLinks = [...document.querySelectorAll('.sidebar nav a')];
     const sections = [...document.querySelectorAll('.docs-section')];
 
+    // Bookmarks from the former single-page manual.
+    if (document.getElementById('get-started')) {
+        const moved = {
+            overview: '#get-started', 'quick-start': '#install', 'rule-files': 'rules.html',
+            modules: 'modules.html', targets: 'targets.html', workspaces: 'workspaces.html',
+            'build-steps': 'build-steps.html', cli: 'cli.html', 'visual-studio': 'ide.html#visual-studio',
+            'compile-database': 'ide.html#clangd-and-analysis-tools', 'incremental-builds': 'builds.html#incremental-builds',
+            platforms: 'platforms.html', environment: 'troubleshooting.html#environment-variables',
+            troubleshooting: 'troubleshooting.html', 'capability-status': 'platforms.html#status'
+        };
+        const anchor = location.hash.slice(1);
+        if (Object.hasOwn(moved, anchor)) location.replace(moved[anchor]);
+    }
+
     const savedTheme = localStorage.getItem('plasmabuild-docs-theme');
     if (savedTheme === 'light' || savedTheme === 'dark') {
         root.dataset.theme = savedTheme;
@@ -33,15 +47,6 @@
         sidebar.classList.remove('open');
         menuToggle?.setAttribute('aria-expanded', 'false');
     }));
-
-    document.querySelectorAll('[data-tabs]').forEach(tabGroup => {
-        const tabs = [...tabGroup.querySelectorAll('[role="tab"]')];
-        const panels = [...tabGroup.querySelectorAll('.tab-panel')];
-        tabs.forEach(tab => tab.addEventListener('click', () => {
-            tabs.forEach(item => item.setAttribute('aria-selected', String(item === tab)));
-            panels.forEach(panel => { panel.hidden = panel.dataset.panel !== tab.dataset.tab; });
-        }));
-    });
 
     document.querySelectorAll('pre').forEach(pre => {
         const button = document.createElement('button');

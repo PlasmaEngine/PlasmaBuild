@@ -86,7 +86,14 @@ strong { font-weight: 650; }
 .no-results { margin: 15px 10px; color: var(--text-dim); font-size: 13px; }
 
 main { grid-column: 2; width: 100%; max-width: calc(var(--content) + 112px); min-width: 0; margin: 0 auto; padding: 0 56px; }
-.docs-section { position: relative; padding: 96px 0; border-bottom: 1px solid var(--line-soft); }
+.docs-section { position: relative; padding: 44px 0; border-bottom: 1px solid var(--line-soft); overflow-wrap: anywhere; }
+.docs-section h1 { font-size: clamp(36px, 6vw, 64px); }
+.docs-section h2 { font-size: clamp(26px, 4vw, 38px); }
+.docs-section a { color: var(--ember-bright); }
+.docs-section table { display: block; overflow-x: auto; border-collapse: collapse; margin: 22px 0; font-size: 14px; }
+.docs-section th, .docs-section td { min-width: 9em; padding: 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.docs-section li { margin: .5em 0; }
+.docs-section :is(ul, ol) { padding-left: 1.5em; }
 .docs-section.search-hidden { display: none; }
 .hero { min-height: calc(100vh - var(--topbar)); display: flex; flex-direction: column; justify-content: center; padding-top: 72px; overflow: hidden; }
 .hero::before { content: ""; position: absolute; z-index: -1; top: 5%; right: -8%; width: 470px; aspect-ratio: 1; background: url("../assets/branding/plasmabuild-icon-512.png") center/contain no-repeat; opacity: .035; transform: rotate(-8deg); }

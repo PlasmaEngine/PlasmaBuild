@@ -2,10 +2,8 @@
 
 ## Precompiled headers in direct builds
 
-The direct `plasmabuild build` action graph now resolves a module's
-`PrecompiledHeaderFile`, falling back to `SharedPCHHeaderFile`. Previously it
-ignored `SharedPCHHeaderFile`, including the declarations used by most
-PlasmaEngine modules.
+The direct `plasmabuild build` action graph resolves a module’s
+`PrecompiledHeaderFile`, falling back to `SharedPCHHeaderFile`.
 
 PCH generation and consumption use the same optimization, definitions, language
 standard, exception/RTTI settings, debug setting and additional compiler flags.
@@ -45,11 +43,9 @@ timestamps do not disable unity in CI. Without Git, ordinary unity still works.
 Third-party modules default to individual compilation; set their
 `UseUnityBuild = true` explicitly only when the vendor sources support unity.
 
-PlasmaEngine rules exclude known conflicting files in Core, Foundation, Texture,
-RendererCore, GameEngine, EditorEngineProcess and InspectorPlugin. EditorUi,
-GuiFoundation, ProfilerUI, EditorFramework, EditorPluginAssets, EditorPluginScene
-and Inspector retain individual compilation because their UI sources reuse many
-file-local constants and helper names. These modules still benefit from PCH.
+If two files define the same file-local helper, exclude one with
+`UnityBuildExclusions`. Disable unity for the module if the conflicts are
+widespread. You can still use PCH.
 
 Use `plasmabuild build <target> --no-unity` to override all unity settings for
 diagnosis or comparison.
@@ -88,33 +84,7 @@ execution while retaining parallel compilation and the same intermediate layout.
 
 ## Validation
 
-On 2026-10-22, a local clean-compilation comparison used PlasmaEngine's actual
-`CoreModule` (98 C++ source files), MSVC 14.44.35207, Development configuration,
-and two compiler workers. Each run used a separate empty output directory.
-Run order was PCH disabled, enabled, enabled, disabled to check order effects.
-
-- PCH disabled: 48.22 s and 45.33 s; average 46.77 s.
-- PCH enabled: 24.06 s and 24.29 s; average 24.17 s, including PCH generation.
-- The measured reduction was 48.3%, or approximately 1.94 times the throughput.
-
-These wall times include graph construction and compilation, but exclude rule
-loading, other engine modules, linking, packaging and uploading. They are not
-AppVeyor measurements or a prediction of the complete CI job's duration.
-
-A subsequent CoreModule comparison kept PCH enabled in both modes, used two
-workers and fresh output directories, and ran individual/unity/unity/individual:
-
-- Individual compilation: 25.56 s and 23.07 s; average 24.31 s.
-- Unity compilation: 6.82 s and 6.91 s; average 6.86 s.
-- Unity reduced elapsed compilation time by approximately 72% and reduced
-  compile/PCH actions from 99 to 10 after applying source exclusions.
-
-The Windows Development RendererCore dependency build also completed compilation
-and linking for all eight targets (343 actions), with RendererVulkan and
-RendererDX12 overlapping. This is a correctness check, not a controlled
-scheduling benchmark. The complete editor CI job, packaging and upload remain
-to be validated in CI.
-
+See [example timings](builds.md#measurements) for a controlled comparison.
 Run the graph and compiler integration checks from the repository root:
 
 ```powershell
@@ -132,8 +102,7 @@ Unity integration coverage compiles and runs mixed C/C++ executables, verifies
 two concurrent targets using the same module with different definitions, checks
 generated sources on a first build, and checks incremental edits/removals.
 Scheduler coverage checks dependency ordering, failure draining, shared outputs
-and executor worker limits across concurrent graphs. The Core and CLI suites
-passed 332 tests before further local testing was deferred to CI.
+and executor worker limits across concurrent graphs.
 
 ## Measuring cache restoration
 

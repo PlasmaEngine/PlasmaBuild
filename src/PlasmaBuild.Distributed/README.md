@@ -9,4 +9,4 @@ plasmabuild build Hello --distribute --coordinator 127.0.0.1:5051
 
 Check that the status shows an active agent. Open http://127.0.0.1:5172/ to monitor it. Ctrl+C in the coordinator terminal stops the service. Standalone `agent start` exits with code 1. To share outputs between machines use `cache serve`.
 
-See the [operations guide](../../docs/operations.md), [dashboard](../PlasmaBuildNet.Dashboard/README.md), [protocol](Protos/) and [server implementation](Server/).
+See the [coordinator guide](../../docs/coordinator.md), [dashboard](../PlasmaBuildNet.Dashboard/README.md), [protocol](Protos/) and [server implementation](Server/).
