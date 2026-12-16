@@ -766,6 +766,116 @@ public class VisualStudioGeneratorTests
         }
     }
 
+    [Fact]
+    public async Task GenerateTarget_EscapesXmlSpecialCharactersInDefinitionsPathsAndFlags()
+    {
+        var projectRoot = Path.Combine(Path.GetTempPath(), $"PlasmaBuildGeneratorTests-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Path.Combine(projectRoot, "Source", "Xml&Escape", "Public"));
+
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(projectRoot, "Source", "Xml&Escape", "Escape.cpp"), "void Escape() {}\n");
+            await File.WriteAllTextAsync(Path.Combine(projectRoot, "Source", "Xml&Escape", "Public", "Escape.h"), "#pragma once\n");
+            var context = CreateTestContext(projectRoot);
+            var module = new XmlEscapeModule(context);
+            var target = new XmlEscapeTarget(context);
+            var generator = new VisualStudioGenerator(projectRoot, VisualStudioGenerator.VisualStudioVersion.VS2022);
+
+            await generator.GenerateAsync(CreateEmptyCompiledRules(), context, target, [module]);
+
+            var projectDirectory = Path.Combine(projectRoot, "Intermediate", "ProjectFiles", "XmlEscape");
+            var project = System.Xml.Linq.XDocument.Load(Path.Combine(projectDirectory, "XmlEscape.vcxproj"));
+            System.Xml.Linq.XDocument.Load(Path.Combine(projectDirectory, "XmlEscape.vcxproj.filters"));
+
+            var definitions = ElementValues(project, "PreprocessorDefinitions");
+            definitions.Should().NotBeEmpty();
+            definitions.Should().OnlyContain(value =>
+                value.Split(';', StringSplitOptions.None).Contains(XmlEscapeModule.IncludeDefinition) &&
+                value.Split(';', StringSplitOptions.None).Contains(XmlEscapeModule.AmpersandDefinition));
+
+            var includeDirectory = Path.Combine(projectRoot, "Source/Xml&Escape", "Public");
+            ElementValues(project, "AdditionalIncludeDirectories")
+                .Should().OnlyContain(value => value.Split(';', StringSplitOptions.None).Contains(includeDirectory));
+            ElementValues(project, "AdditionalOptions")
+                .Should().OnlyContain(value => value.StartsWith(XmlEscapeModule.LinkerFlag + " ", StringComparison.Ordinal));
+            project.Descendants().Where(element => element.Name.LocalName == "ClCompile")
+                .Select(element => (string?)element.Attribute("Include"))
+                .Should().Contain(include => include != null && include.EndsWith(Path.Combine("Xml&Escape", "Escape.cpp"), StringComparison.Ordinal));
+        }
+        finally
+        {
+            Directory.Delete(projectRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task GenerateWorkspace_EscapesXmlSpecialCharactersInIntelliSenseDefinitionsAndPaths()
+    {
+        var projectRoot = Path.Combine(Path.GetTempPath(), $"PlasmaBuildGeneratorTests-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Path.Combine(projectRoot, "Source", "Xml&Escape", "Public"));
+
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(projectRoot, "Source", "Xml&Escape", "Escape.cpp"), "void Escape() {}\n");
+            var context = CreateTestContext(projectRoot);
+            var module = new XmlEscapeModule(context);
+            var target = new XmlEscapeTarget(context);
+            var generator = new VisualStudioGenerator(projectRoot, VisualStudioGenerator.VisualStudioVersion.VS2026);
+
+            await generator.GenerateAsync(
+                CreateEmptyCompiledRules(),
+                context,
+                new PlasmaEngineWorkspace(context),
+                [target],
+                [module],
+                new Dictionary<string, IReadOnlyList<ModuleRules>> { [target.Name] = [module] });
+
+            var generatedXml = Directory.EnumerateFiles(projectRoot, "*", SearchOption.AllDirectories)
+                .Where(path => path.EndsWith(".vcxproj", StringComparison.Ordinal) ||
+                    path.EndsWith(".filters", StringComparison.Ordinal) ||
+                    path.EndsWith(".user", StringComparison.Ordinal) ||
+                    path.EndsWith(".slnx", StringComparison.Ordinal))
+                .ToList();
+            generatedXml.Should().NotBeEmpty();
+            foreach (var path in generatedXml)
+            {
+                var load = () => System.Xml.Linq.XDocument.Load(path);
+                load.Should().NotThrow($"{path} must be well-formed XML");
+            }
+
+            var project = System.Xml.Linq.XDocument.Load(Path.Combine(
+                projectRoot, "Intermediate", "ProjectFiles", "PlasmaEngine", "PlasmaEngine.vcxproj"));
+
+            var definitions = ElementValues(project, "NMakePreprocessorDefinitions");
+            definitions.Should().NotBeEmpty();
+            definitions.Should().OnlyContain(value =>
+                value.Split(';', StringSplitOptions.None).Contains(XmlEscapeModule.IncludeDefinition) &&
+                value.Split(';', StringSplitOptions.None).Contains(XmlEscapeModule.AmpersandDefinition));
+
+            var includeDirectory = Path.Combine(projectRoot, "Source/Xml&Escape", "Public");
+            ElementValues(project, "NMakeIncludeSearchPath")
+                .Should().OnlyContain(value => value.Split(';', StringSplitOptions.None).Contains(includeDirectory));
+        }
+        finally
+        {
+            Directory.Delete(projectRoot, recursive: true);
+        }
+    }
+
+    private static CompiledRules CreateEmptyCompiledRules() => new(
+        typeof(VisualStudioGeneratorTests).Assembly,
+        [],
+        [],
+        [],
+        [],
+        new Dictionary<string, string>());
+
+    private static List<string> ElementValues(System.Xml.Linq.XDocument document, string localName) =>
+        document.Descendants()
+            .Where(element => element.Name.LocalName == localName)
+            .Select(element => element.Value)
+            .ToList();
+
     private static BuildContext CreateTestContext(string projectRoot = "/test/project") => new()
     {
         Platform = TargetPlatform.Windows,
@@ -839,6 +949,29 @@ public class VisualStudioGeneratorTests
         public DefinitionParityTarget(BuildContext context) : base(context)
         {
             ExtraModules.Add(nameof(DefinitionParityModule));
+        }
+    }
+
+    private sealed class XmlEscapeModule : ModuleRules
+    {
+        public const string IncludeDefinition = "MY_CONFIG=<MyPlugin/Config.h>";
+        public const string AmpersandDefinition = "MY_FLAGS=A&B";
+        public const string LinkerFlag = "/MYFLAG:<a&b>";
+
+        public XmlEscapeModule(BuildContext context) : base(context)
+        {
+            SourceDirectory = "Source/Xml&Escape";
+            PublicDefinitions.Add(IncludeDefinition);
+            PublicDefinitions.Add(AmpersandDefinition);
+            AdditionalLinkerFlags.Add(LinkerFlag);
+        }
+    }
+
+    private sealed class XmlEscapeTarget : TargetRules
+    {
+        public XmlEscapeTarget(BuildContext context) : base(context)
+        {
+            ExtraModules.Add(nameof(XmlEscapeModule));
         }
     }
 

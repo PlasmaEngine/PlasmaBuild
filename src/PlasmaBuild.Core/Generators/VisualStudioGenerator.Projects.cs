@@ -265,14 +265,14 @@ public sealed partial class VisualStudioGenerator
 
             if (dependencies.Count == 0)
             {
-                sb.AppendLine($"{indent}<Project Path=\"{relativePath}\" />");
+                sb.AppendLine($"{indent}<Project Path=\"{EscapeXmlAttribute(relativePath)}\" />");
                 return;
             }
 
-            sb.AppendLine($"{indent}<Project Path=\"{relativePath}\">");
+            sb.AppendLine($"{indent}<Project Path=\"{EscapeXmlAttribute(relativePath)}\">");
             foreach (var dependency in dependencies)
             {
-                sb.AppendLine($"{indent}  <BuildDependency Project=\"{projectPathByName[dependency]}\" />");
+                sb.AppendLine($"{indent}  <BuildDependency Project=\"{EscapeXmlAttribute(projectPathByName[dependency])}\" />");
             }
             sb.AppendLine($"{indent}</Project>");
         }
@@ -290,11 +290,11 @@ public sealed partial class VisualStudioGenerator
             var folderName = folder.Path.Replace('\\', '/');
             if (!projectsByFolder.TryGetValue(folder.Path, out var folderProjects))
             {
-                sb.AppendLine($"  <Folder Name=\"/{folderName}/\" />");
+                sb.AppendLine($"  <Folder Name=\"/{EscapeXmlAttribute(folderName)}/\" />");
                 continue;
             }
 
-            sb.AppendLine($"  <Folder Name=\"/{folderName}/\">");
+            sb.AppendLine($"  <Folder Name=\"/{EscapeXmlAttribute(folderName)}/\">");
             foreach (var project in folderProjects)
             {
                 WriteProject("    ", project);
@@ -441,8 +441,8 @@ public sealed partial class VisualStudioGenerator
         }
 
         // Root namespace
-        sb.AppendLine($"    <RootNamespace>{module.Name}</RootNamespace>");
-        sb.AppendLine($"    <AssemblyName>{module.Name}</AssemblyName>");
+        sb.AppendLine($"    <RootNamespace>{EscapeXmlAttribute(module.Name)}</RootNamespace>");
+        sb.AppendLine($"    <AssemblyName>{EscapeXmlAttribute(module.Name)}</AssemblyName>");
 
         // Output paths
         sb.AppendLine("    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>");
@@ -470,7 +470,7 @@ public sealed partial class VisualStudioGenerator
         // Source files - use wildcard includes
         sb.AppendLine("  <ItemGroup>");
         var relativeSourceDir = Path.GetRelativePath(Path.GetDirectoryName(projectPath)!, sourceDir);
-        sb.AppendLine($"    <Compile Include=\"{relativeSourceDir}\\**\\*.cs\" />");
+        sb.AppendLine($"    <Compile Include=\"{EscapeXmlAttribute(relativeSourceDir)}\\**\\*.cs\" />");
         sb.AppendLine("  </ItemGroup>");
         sb.AppendLine();
 
@@ -483,7 +483,7 @@ public sealed partial class VisualStudioGenerator
                 var parts = package.Split('/');
                 var packageName = parts[0];
                 var version = parts.Length > 1 ? parts[1] : "*";
-                sb.AppendLine($"    <PackageReference Include=\"{packageName}\" Version=\"{version}\" />");
+                sb.AppendLine($"    <PackageReference Include=\"{EscapeXmlAttribute(packageName)}\" Version=\"{EscapeXmlAttribute(version)}\" />");
             }
             sb.AppendLine("  </ItemGroup>");
             sb.AppendLine();
@@ -502,7 +502,7 @@ public sealed partial class VisualStudioGenerator
                 var depProjectName = GetVisualStudioProjectName(dep);
                 var depPath = Path.Combine(_projectRoot, "Intermediate", "ProjectFiles", depProjectName, $"{depProjectName}.csproj");
                 var relDepPath = Path.GetRelativePath(Path.GetDirectoryName(projectPath)!, depPath);
-                sb.AppendLine($"    <ProjectReference Include=\"{relDepPath}\" />");
+                sb.AppendLine($"    <ProjectReference Include=\"{EscapeXmlAttribute(relDepPath)}\" />");
             }
             sb.AppendLine("  </ItemGroup>");
             sb.AppendLine();
@@ -514,7 +514,7 @@ public sealed partial class VisualStudioGenerator
             sb.AppendLine("  <ItemGroup>");
             foreach (var assembly in module.AssemblyReferences)
             {
-                sb.AppendLine($"    <Reference Include=\"{assembly}\" />");
+                sb.AppendLine($"    <Reference Include=\"{EscapeXmlAttribute(assembly)}\" />");
             }
             sb.AppendLine("  </ItemGroup>");
             sb.AppendLine();
@@ -605,7 +605,7 @@ public sealed partial class VisualStudioGenerator
         sb.AppendLine("  <PropertyGroup Label=\"Globals\">");
         sb.AppendLine($"    <VCProjectVersion>{toolsVersion}</VCProjectVersion>");
         sb.AppendLine($"    <ProjectGuid>{{{projectGuid}}}</ProjectGuid>");
-        sb.AppendLine($"    <RootNamespace>{module.Name}</RootNamespace>");
+        sb.AppendLine($"    <RootNamespace>{EscapeXmlAttribute(module.Name)}</RootNamespace>");
         sb.AppendLine($"    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>");
         
         // Qt-specific globals
@@ -674,8 +674,8 @@ public sealed partial class VisualStudioGenerator
                 foreach (var platform in ProjectPlatforms)
                 {
                     sb.AppendLine($"  <PropertyGroup Condition=\"'$(Configuration)|$(Platform)'=='{config}|{platform}'\">");
-                    sb.AppendLine($"    <QtInstall>{GetQtInstallName(module)}</QtInstall>");
-                    sb.AppendLine($"    <QtModules>{string.Join(";", module.QtModules.Select(m => $"qt{m.ToLowerInvariant()}"))}</QtModules>");
+                    sb.AppendLine($"    <QtInstall>{EscapeXmlAttribute(GetQtInstallName(module))}</QtInstall>");
+                    sb.AppendLine($"    <QtModules>{EscapeXmlAttribute(string.Join(";", module.QtModules.Select(m => $"qt{m.ToLowerInvariant()}")))}</QtModules>");
                     if (module.EnableMoc) sb.AppendLine("    <QtMocEnabled>true</QtMocEnabled>");
                     if (module.EnableUic) sb.AppendLine("    <QtUicEnabled>true</QtUicEnabled>");
                     if (module.EnableRcc) sb.AppendLine("    <QtRccEnabled>true</QtRccEnabled>");
@@ -690,9 +690,9 @@ public sealed partial class VisualStudioGenerator
             foreach (var platform in ProjectPlatforms)
             {
                 sb.AppendLine($"  <PropertyGroup Condition=\"'$(Configuration)|$(Platform)'=='{config}|{platform}'\">");
-                sb.AppendLine($"    <OutDir>{GetProjectOutputDirectory(config, platform)}</OutDir>");
+                sb.AppendLine($"    <OutDir>{EscapeXmlAttribute(GetProjectOutputDirectory(config, platform))}</OutDir>");
                 sb.AppendLine($"    <IntDir>$(SolutionDir)Intermediate\\$(ProjectName)\\$(Configuration)\\</IntDir>");
-                sb.AppendLine($"    <TargetName>{module.Name}</TargetName>");
+                sb.AppendLine($"    <TargetName>{EscapeXmlAttribute(module.Name)}</TargetName>");
                 sb.AppendLine("  </PropertyGroup>");
             }
         }
@@ -741,8 +741,8 @@ public sealed partial class VisualStudioGenerator
                 sb.AppendLine($"  <ItemDefinitionGroup Condition=\"'$(Configuration)|$(Platform)'=='{config}|{platform}'\">");
                 sb.AppendLine("    <ClCompile>");
                 sb.AppendLine($"      <Optimization>{optimization}</Optimization>");
-                sb.AppendLine($"      <AdditionalIncludeDirectories>{string.Join(";", includePaths)}</AdditionalIncludeDirectories>");
-                sb.AppendLine($"      <PreprocessorDefinitions>{MsBuildPreprocessorDefinitionFormatter.FormatDefinitions(definitions)}</PreprocessorDefinitions>");
+                sb.AppendLine($"      <AdditionalIncludeDirectories>{EscapeXmlAttribute(string.Join(";", includePaths))}</AdditionalIncludeDirectories>");
+                sb.AppendLine($"      <PreprocessorDefinitions>{EscapeXmlAttribute(MsBuildPreprocessorDefinitionFormatter.FormatDefinitions(definitions))}</PreprocessorDefinitions>");
                 sb.AppendLine("      <ConformanceMode>true</ConformanceMode>");
 
                 var cppStd = module.CppStandard switch
@@ -805,7 +805,7 @@ public sealed partial class VisualStudioGenerator
                 var linkerFlags = CollectAdditionalLinkerFlags(module);
                 if (linkerFlags.Count > 0)
                 {
-                    sb.AppendLine($"      <AdditionalOptions>{string.Join(" ", linkerFlags)} %(AdditionalOptions)</AdditionalOptions>");
+                    sb.AppendLine($"      <AdditionalOptions>{EscapeXmlAttribute(string.Join(" ", linkerFlags))} %(AdditionalOptions)</AdditionalOptions>");
                 }
 
                 // Collect all libraries
@@ -822,12 +822,12 @@ public sealed partial class VisualStudioGenerator
                 }
                 
                 libs.Add("%(AdditionalDependencies)");
-                sb.AppendLine($"      <AdditionalDependencies>{string.Join(";", libs)}</AdditionalDependencies>");
+                sb.AppendLine($"      <AdditionalDependencies>{EscapeXmlAttribute(string.Join(";", libs))}</AdditionalDependencies>");
 
                 // Qt library paths
                 if (module.IsQtProject)
                 {
-                    sb.AppendLine($"      <AdditionalLibraryDirectories>{GetQtLibPath(module)};%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>");
+                    sb.AppendLine($"      <AdditionalLibraryDirectories>{EscapeXmlAttribute(GetQtLibPath(module))};%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>");
                 }
 
                 sb.AppendLine("    </Link>");
@@ -848,7 +848,7 @@ public sealed partial class VisualStudioGenerator
         foreach (var source in sourceFiles)
         {
             var relativePath = Path.GetRelativePath(Path.GetDirectoryName(projectPath)!, source);
-            sb.AppendLine($"    <ClCompile Include=\"{relativePath}\" />");
+            sb.AppendLine($"    <ClCompile Include=\"{EscapeXmlAttribute(relativePath)}\" />");
         }
         sb.AppendLine("  </ItemGroup>");
 
@@ -857,7 +857,7 @@ public sealed partial class VisualStudioGenerator
         foreach (var header in headerFiles)
         {
             var relativePath = Path.GetRelativePath(Path.GetDirectoryName(projectPath)!, header);
-            sb.AppendLine($"    <ClInclude Include=\"{relativePath}\" />");
+            sb.AppendLine($"    <ClInclude Include=\"{EscapeXmlAttribute(relativePath)}\" />");
         }
         sb.AppendLine("  </ItemGroup>");
 
@@ -868,7 +868,7 @@ public sealed partial class VisualStudioGenerator
             foreach (var ui in uiFiles)
             {
                 var relativePath = Path.GetRelativePath(Path.GetDirectoryName(projectPath)!, ui);
-                sb.AppendLine($"    <QtUic Include=\"{relativePath}\" />");
+                sb.AppendLine($"    <QtUic Include=\"{EscapeXmlAttribute(relativePath)}\" />");
             }
             sb.AppendLine("  </ItemGroup>");
         }
@@ -880,7 +880,7 @@ public sealed partial class VisualStudioGenerator
             foreach (var qrc in resourceFiles)
             {
                 var relativePath = Path.GetRelativePath(Path.GetDirectoryName(projectPath)!, qrc);
-                sb.AppendLine($"    <QtRcc Include=\"{relativePath}\" />");
+                sb.AppendLine($"    <QtRcc Include=\"{EscapeXmlAttribute(relativePath)}\" />");
             }
             sb.AppendLine("  </ItemGroup>");
         }
@@ -900,7 +900,7 @@ public sealed partial class VisualStudioGenerator
                 var depProjectName = GetVisualStudioProjectName(dep);
                 var depPath = Path.Combine(_projectRoot, "Intermediate", "ProjectFiles", depProjectName, $"{depProjectName}.vcxproj");
                 var relDepPath = Path.GetRelativePath(Path.GetDirectoryName(projectPath)!, depPath);
-                sb.AppendLine($"    <ProjectReference Include=\"{relDepPath}\">");
+                sb.AppendLine($"    <ProjectReference Include=\"{EscapeXmlAttribute(relDepPath)}\">");
                 sb.AppendLine($"      <Project>{{{depGuid}}}</Project>");
                 sb.AppendLine("      <LinkLibraryDependencies>false</LinkLibraryDependencies>");
                 sb.AppendLine("    </ProjectReference>");
@@ -1339,7 +1339,7 @@ public sealed partial class VisualStudioGenerator
         foreach (var filter in filters.OrderBy(f => f))
         {
             var filterGuid = GenerateGuid(filter);
-            sb.AppendLine($"    <Filter Include=\"{filter}\">");
+            sb.AppendLine($"    <Filter Include=\"{EscapeXmlAttribute(filter)}\">");
             sb.AppendLine($"      <UniqueIdentifier>{{{filterGuid}}}</UniqueIdentifier>");
             sb.AppendLine("    </Filter>");
         }
@@ -1352,10 +1352,10 @@ public sealed partial class VisualStudioGenerator
             var relativePath = Path.GetRelativePath(Path.GetDirectoryName(filtersPath)!, source);
             var filterPath = GetVisualStudioFilterPath(sourceDir, source);
 
-            sb.AppendLine($"    <ClCompile Include=\"{relativePath}\">");
+            sb.AppendLine($"    <ClCompile Include=\"{EscapeXmlAttribute(relativePath)}\">");
             if (!string.IsNullOrEmpty(filterPath))
             {
-                sb.AppendLine($"      <Filter>{filterPath}</Filter>");
+                sb.AppendLine($"      <Filter>{EscapeXmlAttribute(filterPath)}</Filter>");
             }
             sb.AppendLine("    </ClCompile>");
         }
@@ -1368,10 +1368,10 @@ public sealed partial class VisualStudioGenerator
             var relativePath = Path.GetRelativePath(Path.GetDirectoryName(filtersPath)!, header);
             var filterPath = GetVisualStudioFilterPath(sourceDir, header);
 
-            sb.AppendLine($"    <ClInclude Include=\"{relativePath}\">");
+            sb.AppendLine($"    <ClInclude Include=\"{EscapeXmlAttribute(relativePath)}\">");
             if (!string.IsNullOrEmpty(filterPath))
             {
-                sb.AppendLine($"      <Filter>{filterPath}</Filter>");
+                sb.AppendLine($"      <Filter>{EscapeXmlAttribute(filterPath)}</Filter>");
             }
             sb.AppendLine("    </ClInclude>");
         }
@@ -1386,10 +1386,10 @@ public sealed partial class VisualStudioGenerator
                 var relativePath = Path.GetRelativePath(Path.GetDirectoryName(filtersPath)!, ui);
                 var filterPath = GetVisualStudioFilterPath(sourceDir, ui);
 
-                sb.AppendLine($"    <QtUic Include=\"{relativePath}\">");
+                sb.AppendLine($"    <QtUic Include=\"{EscapeXmlAttribute(relativePath)}\">");
                 if (!string.IsNullOrEmpty(filterPath))
                 {
-                    sb.AppendLine($"      <Filter>{filterPath}</Filter>");
+                    sb.AppendLine($"      <Filter>{EscapeXmlAttribute(filterPath)}</Filter>");
                 }
                 sb.AppendLine("    </QtUic>");
             }
@@ -1405,10 +1405,10 @@ public sealed partial class VisualStudioGenerator
                 var relativePath = Path.GetRelativePath(Path.GetDirectoryName(filtersPath)!, qrc);
                 var filterPath = GetVisualStudioFilterPath(sourceDir, qrc);
 
-                sb.AppendLine($"    <QtRcc Include=\"{relativePath}\">");
+                sb.AppendLine($"    <QtRcc Include=\"{EscapeXmlAttribute(relativePath)}\">");
                 if (!string.IsNullOrEmpty(filterPath))
                 {
-                    sb.AppendLine($"      <Filter>{filterPath}</Filter>");
+                    sb.AppendLine($"      <Filter>{EscapeXmlAttribute(filterPath)}</Filter>");
                 }
                 sb.AppendLine("    </QtRcc>");
             }
@@ -1453,7 +1453,7 @@ public sealed partial class VisualStudioGenerator
                 if (module.IsQtProject)
                 {
                     var qtPath = module.QtPath ?? GetDefaultQtPath(module.QtVersion);
-                    sb.AppendLine($"    <LocalDebuggerEnvironment>PATH={Path.Combine(qtPath, "bin")};%PATH%</LocalDebuggerEnvironment>");
+                    sb.AppendLine($"    <LocalDebuggerEnvironment>PATH={EscapeXmlAttribute(Path.Combine(qtPath, "bin"))};%PATH%</LocalDebuggerEnvironment>");
                 }
 
                 sb.AppendLine("  </PropertyGroup>");
