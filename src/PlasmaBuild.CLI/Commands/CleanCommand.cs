@@ -224,8 +224,23 @@ public static class CleanCommand
             .Select(path => Path.GetFullPath(path, projectRoot))
             // Generated files in the source tree are inputs of other builds; only build folders are cleaned.
             .Where(path => buildRoots.Any(root => path.StartsWith(root, StringComparison.OrdinalIgnoreCase)));
+        var directories = new List<string> { Path.Combine(context.IntermediateDirectory, "Targets", target.Name) };
+        if (context.Platform == TargetPlatform.Mac && buildRoots.Any(root => outputBase.StartsWith(root, StringComparison.Ordinal)))
+        {
+            if (target.Type == TargetType.Executable)
+            {
+                directories.Add(outputBase + ".dSYM");
+                if (target.MacSettings.AppBundle)
+                    directories.Add(outputBase + ".app");
+            }
+            else if (target.Type == TargetType.SharedLibrary)
+            {
+                directories.Add(outputBase + ".dylib.dSYM");
+            }
+        }
+
         return (
-            [Path.Combine(context.IntermediateDirectory, "Targets", target.Name)],
+            directories,
             TargetOutputExtensions.Select(extension => outputBase + extension).Concat(stepOutputs).Distinct().ToList());
     }
 

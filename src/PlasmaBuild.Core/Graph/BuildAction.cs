@@ -208,6 +208,11 @@ public sealed class BuildAction
 /// </summary>
 public sealed class FileItem
 {
+    /// <summary>
+    /// Whether a restored output needs execute permission on Unix hosts.
+    /// </summary>
+    public bool IsExecutable { get; init; }
+
     public required string Path { get; init; }
     public ContentDigest? Digest { get; set; }
     public DateTimeOffset? LastModified { get; set; }

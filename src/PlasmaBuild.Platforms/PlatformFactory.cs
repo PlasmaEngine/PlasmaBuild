@@ -114,7 +114,11 @@ public static class PlatformFactory
     /// </summary>
     public static TargetArchitecture GetHostArchitecture()
     {
-        return System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture switch
+        // Match the CLI's native default even when the x64 CLI runs through Rosetta.
+        var architecture = OperatingSystem.IsMacOS()
+            ? System.Runtime.InteropServices.RuntimeInformation.OSArchitecture
+            : System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture;
+        return architecture switch
         {
             System.Runtime.InteropServices.Architecture.X64 => TargetArchitecture.X64,
             System.Runtime.InteropServices.Architecture.X86 => TargetArchitecture.X86,

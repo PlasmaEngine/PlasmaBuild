@@ -351,7 +351,7 @@ public sealed class ActionOutputCache
             var index = IndexOf(stored.OutputPaths, key);
             if (index < 0)
                 return null;
-            files.Add(new OutputFile(key, Path.GetFullPath(output.Path), stored.OutputDigests[index]));
+            files.Add(new OutputFile(key, Path.GetFullPath(output.Path), stored.OutputDigests[index], output.IsExecutable));
         }
 
         foreach (var sideOutput in action.SideOutputs)
@@ -370,6 +370,9 @@ public sealed class ActionOutputCache
                 var temporary = $"{file.Path}.{Guid.NewGuid():N}.restore";
                 await tier.Blobs.DownloadToFileAsync(file.Digest, temporary, ct);
                 staged.Add((temporary, file.Path));
+                // The local graph determines permissions, even for blobs from a shared cache.
+                if (file.IsExecutable && !OperatingSystem.IsWindows())
+                    File.SetUnixFileMode(temporary, File.GetUnixFileMode(temporary) | UnixFileMode.UserExecute);
             }
 
             foreach (var (temporary, destination) in staged)
@@ -632,7 +635,7 @@ public sealed class ActionOutputCache
         }
     }
 
-    private sealed record OutputFile(string Key, string Path, ContentDigest Digest)
+    private sealed record OutputFile(string Key, string Path, ContentDigest Digest, bool IsExecutable = false)
     {
         public long Size => Digest.Size;
     }

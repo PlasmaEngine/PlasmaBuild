@@ -808,7 +808,7 @@ public sealed partial class ActionGraphBuilder
             CommandLine = commandLine.CommandLine,
             WorkingDirectory = _context.ProjectRoot,
             Inputs = inputFiles,
-            Outputs = [new FileItem { Path = outputPath }],
+            Outputs = [new FileItem { Path = outputPath, IsExecutable = target.Type == TargetType.Executable }],
             SideOutputs = isArchive ? [] : ActionSideOutputs.ForLink(_commandBuilder, linkRequest),
             CanExecuteRemotely = false, // Linking is usually local
             EstimatedDuration = TimeSpan.FromSeconds(10),

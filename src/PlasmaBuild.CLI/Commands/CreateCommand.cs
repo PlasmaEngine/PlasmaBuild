@@ -100,7 +100,7 @@ public static partial class CreateCommand
 
     private static Command CreateProjectCommand()
     {
-        var command = new Command("project", "Create a project skeleton (add main to console and game projects before building)");
+        var command = new Command("project", "Create a project skeleton (add main to game projects before building)");
         var name = new Argument<string>("name");
         var path = new Option<string?>(["--path", "-p"], "Parent directory");
         var template = new Option<string>("--template", () => "console", "Project template (empty, console, game, library)");
@@ -127,7 +127,7 @@ public static partial class CreateCommand
         string language,
         IReadOnlyList<string> targets,
         bool json,
-        bool silent = false)
+        string? projectRoot = null)
     {
         if (!ValidateName(name, out var error) ||
             !Enum.TryParse<ModuleType>(type, true, out var moduleType) ||
@@ -136,7 +136,7 @@ public static partial class CreateCommand
             return Fail(error ?? "Invalid module type or language.", json);
         }
 
-        var root = Path.GetFullPath(Environment.CurrentDirectory);
+        var root = projectRoot ?? Path.GetFullPath(Environment.CurrentDirectory);
         var folder = ResolveDestination(root, destination ?? Path.Combine("Source", name));
         var rulePath = Path.Combine(folder, $"{name}.module.cs");
         var publicPath = Path.Combine(folder, "Public", $"{name}.h");
@@ -183,7 +183,7 @@ public static partial class CreateCommand
             }
         }
 
-        return Succeed("module", name, root, [rulePath, publicPath, privatePath], warnings, json, silent: silent);
+        return Succeed("module", name, root, [rulePath, publicPath, privatePath], warnings, json, silent: projectRoot != null);
     }
 
     private static async Task<int> CreateTargetAsync(
@@ -192,14 +192,14 @@ public static partial class CreateCommand
         string type,
         IReadOnlyList<string> modules,
         bool json,
-        bool silent = false)
+        string? projectRoot = null)
     {
         if (!ValidateName(name, out var error) || !Enum.TryParse<TargetType>(type, true, out var targetType))
         {
             return Fail(error ?? "Invalid target type.", json);
         }
 
-        var root = Path.GetFullPath(Environment.CurrentDirectory);
+        var root = projectRoot ?? Path.GetFullPath(Environment.CurrentDirectory);
         var folder = ResolveDestination(root, destination ?? ".");
         Directory.CreateDirectory(folder);
         var rulePath = Path.Combine(folder, $"{name}.target.cs");
@@ -229,6 +229,7 @@ public static partial class CreateCommand
                     Type = TargetType.{{targetType}};
                     SupportedPlatforms.Clear();
                     SupportedPlatforms.Add(TargetPlatform.Windows);
+                    SupportedPlatforms.Add(TargetPlatform.Mac);
 
                     UsePCHFiles = true;
                     UseUnityBuild = true;
@@ -238,7 +239,7 @@ public static partial class CreateCommand
             }
             """;
         await File.WriteAllTextAsync(rulePath, rule);
-        return Succeed("target", name, root, [rulePath], [], json, silent: silent);
+        return Succeed("target", name, root, [rulePath], [], json, silent: projectRoot != null);
     }
 
     private static async Task<int> CreateWorkspaceAsync(
@@ -246,14 +247,14 @@ public static partial class CreateCommand
         string? destination,
         IReadOnlyList<string> targets,
         bool json,
-        bool silent = false)
+        string? projectRoot = null)
     {
         if (!ValidateName(name, out var error))
         {
             return Fail(error!, json);
         }
 
-        var root = Path.GetFullPath(Environment.CurrentDirectory);
+        var root = projectRoot ?? Path.GetFullPath(Environment.CurrentDirectory);
         var folder = ResolveDestination(root, destination ?? ".");
         Directory.CreateDirectory(folder);
         var rulePath = Path.Combine(folder, $"{name}.workspace.cs");
@@ -285,7 +286,7 @@ public static partial class CreateCommand
             }
             """;
         await File.WriteAllTextAsync(rulePath, rule);
-        return Succeed("workspace", name, root, [rulePath], [], json, silent: silent);
+        return Succeed("workspace", name, root, [rulePath], [], json, silent: projectRoot != null);
     }
 
     private static async Task<int> CreateProjectAsync(
@@ -307,40 +308,34 @@ public static partial class CreateCommand
         }
 
         Directory.CreateDirectory(projectRoot);
-        var previousDirectory = Environment.CurrentDirectory;
-        try
+        if (!string.Equals(template, "empty", StringComparison.OrdinalIgnoreCase))
         {
-            Environment.CurrentDirectory = projectRoot;
-            if (!string.Equals(template, "empty", StringComparison.OrdinalIgnoreCase))
+            var moduleResult = await CreateModuleAsync(name, null, ModuleType.Runtime.ToString(), ModuleLanguage.Cpp.ToString(), [], true, projectRoot: projectRoot);
+            if (moduleResult != 0)
             {
-                var moduleType = string.Equals(template, "library", StringComparison.OrdinalIgnoreCase)
-                    ? ModuleType.Runtime.ToString()
-                    : ModuleType.Runtime.ToString();
-                var moduleResult = await CreateModuleAsync(name, null, moduleType, ModuleLanguage.Cpp.ToString(), [], true, silent: true);
-                if (moduleResult != 0)
-                {
-                    return moduleResult;
-                }
-
-                var targetType = string.Equals(template, "library", StringComparison.OrdinalIgnoreCase)
-                    ? TargetType.StaticLibrary.ToString()
-                    : TargetType.Executable.ToString();
-                var targetResult = await CreateTargetAsync(name, null, targetType, [$"{name}Module"], true, silent: true);
-                if (targetResult != 0)
-                {
-                    return targetResult;
-                }
-
-                var workspaceResult = await CreateWorkspaceAsync(name, null, [$"{name}Target"], true, silent: true);
-                if (workspaceResult != 0)
-                {
-                    return workspaceResult;
-                }
+                return moduleResult;
             }
-        }
-        finally
-        {
-            Environment.CurrentDirectory = previousDirectory;
+
+            if (string.Equals(template, "console", StringComparison.OrdinalIgnoreCase))
+            {
+                var source = Path.Combine(projectRoot, "Source", name, "Private", $"{name}.cpp");
+                await File.AppendAllTextAsync(source, "\n#include <cstdio>\n\nint main()\n{\n    std::puts(\"Hello from PlasmaBuild\");\n    return 0;\n}\n");
+            }
+
+            var targetType = string.Equals(template, "library", StringComparison.OrdinalIgnoreCase)
+                ? TargetType.StaticLibrary.ToString()
+                : TargetType.Executable.ToString();
+            var targetResult = await CreateTargetAsync(name, null, targetType, [$"{name}Module"], true, projectRoot: projectRoot);
+            if (targetResult != 0)
+            {
+                return targetResult;
+            }
+
+            var workspaceResult = await CreateWorkspaceAsync(name, null, [$"{name}Target"], true, projectRoot: projectRoot);
+            if (workspaceResult != 0)
+            {
+                return workspaceResult;
+            }
         }
 
         return Succeed(

@@ -140,7 +140,9 @@ public class CommandLineTests
             File.Exists(Path.Combine(parent, "Sample", "Sample.target.cs")).Should().BeTrue();
             File.Exists(Path.Combine(parent, "Sample", "Source", "Sample", "Sample.module.cs")).Should().BeTrue();
             File.ReadAllText(Path.Combine(parent, "Sample", "Sample.target.cs"))
-                .Should().Contain("ExtraModules.Add(\"SampleModule\")");
+                .Should().Contain("ExtraModules.Add(\"SampleModule\")").And.Contain("TargetPlatform.Mac");
+            File.ReadAllText(Path.Combine(parent, "Sample", "Source", "Sample", "Private", "Sample.cpp"))
+                .Should().Contain("int main()");
         }
         finally
         {

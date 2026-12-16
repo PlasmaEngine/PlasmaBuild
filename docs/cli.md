@@ -15,7 +15,7 @@ Use C# identifiers for names. All four `create` commands accept `-p, --path DIR`
 
 | Command | Options and behaviour |
 |---|---|
-| `create project NAME` | `--template console` (default) or `game` creates Windows executable rules and a module stub. Add `main` before linking. `library` creates a static library and `empty` creates only the directory. |
+| `create project NAME` | `--template console` (default) creates a runnable Windows and Mac project. The `game` template requires a `main` function. `library` creates a static library and `empty` creates only the directory. |
 | `create module NAME` | `-t, --type Runtime`, `--language Cpp` or `CSharp`, repeat `--target NAME` to update targets. The source stub is C++ even when the language property is changed. |
 | `create target NAME` | `-t, --type Executable`, repeat `--module NAME` to populate `ExtraModules`. Edit `SupportedPlatforms` for other platforms. |
 | `create workspace NAME` | Repeat `--target NAME` to populate `TargetNames`. |
@@ -69,12 +69,12 @@ Visual Studio supporting files go under `Intermediate/ProjectFiles`.
 | IDE | Open |
 |---|---|
 | `vs2019` | Open the generated `.sln` in Visual Studio 2019. |
-| `vs2022` (default) | Open the generated `.sln` in Visual Studio 2022. |
+| `vs2022` (default outside macOS) | Open the generated `.sln` in Visual Studio 2022. |
 | `vs2026` | Open the generated `.slnx` in Visual Studio 2026. |
 | `vscode` | The `.code-workspace` file and merged `.vscode` settings. |
 | `rider` | `CMakeLists.txt` for indexing. Build and run targets call PlasmaBuild. |
 | `cmake` | `CMakeLists.txt` for native CMake builds. Choose one CMake generator per directory. |
-| `xcode` | The generated Xcode project on a Mac with the SDK installed. |
+| `xcode` (default on macOS) | The generated Xcode project on a Mac with the SDK installed. |
 
 `generate compile-commands` writes `compile_commands.json` at the root. Choose `-t, --target NAME` or `-w, --workspace NAME`. Set `-p, --platform`, `-a, --arch` and `-c, --configuration` for the tooling context and `-o, --output FILE` for a different destination.
 

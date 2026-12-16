@@ -40,12 +40,12 @@ public sealed class XcodeGeneratorTests : IDisposable
         CountOccurrences(project, "isa = PBXLegacyTarget;").Should().Be(2);
         project.Should().Contain("buildToolPath = /bin/sh;")
             .And.Contain("plasmabuild-xcode.sh")
-            .And.Contain("\\\"$(ACTION)\\\" 'Game'");
+            .And.Contain("'Game'");
         CountOccurrences(project, "isa = PBXNativeTarget;").Should().Be(1);
         project.Should().Contain("name = \"Game (Index)\";")
             .And.Contain("productType = \"com.apple.product-type.library.static\";")
             .And.Contain("/* Main.cpp in Sources */")
-            .And.Contain("path = Source/Game/Game.h;");
+            .And.Contain("path = ../../../Source/Game/Game.h;");
         foreach (var configuration in XcodeGenerator.Configurations)
         {
             project.Should().Contain($"name = {configuration};");
@@ -124,6 +124,7 @@ public sealed class XcodeGeneratorTests : IDisposable
 
         var script = File.ReadAllText(Path.Combine(_root, "Intermediate", "ProjectFiles", "Xcode", "plasmabuild-xcode.sh"));
 
+        script.Should().Contain("action=\"${ACTION:-build}\"").And.Contain("target=\"$1\"");
         script.Should().StartWith("#!/bin/sh")
             .And.Contain("exec \"$plasmabuild\" clean \"$target\" -p Mac -c \"$configuration\"")
             .And.Contain("exec \"$plasmabuild\" build \"$target\" -p Mac -a \"$architecture\" -c \"$configuration\" --diagnostics-format clang")

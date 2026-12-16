@@ -13,7 +13,8 @@ Which platforms PlasmaBuild builds for, how far along each one is, and what you 
 | Windows | Supported | MSVC or clang-cl, X64, X86 and ARM64. |
 | Linux | Supported | Clang or GCC. Tested in CI. |
 | FreeBSD | Supported | Clang or GCC. |
-| macOS and iOS | Experimental | Apple Clang, on a Mac. |
+| macOS | Supported on Apple Silicon | Apple Clang and full Xcode. Intel builds can also be targeted. |
+| iOS | Experimental | Apple Clang, on a Mac. |
 | Android | Experimental | NDK builds, packaging and deployment. |
 | WebAssembly | Experimental | Emscripten, for browsers. Tested in CI. |
 | Other platforms | Via plugins | Added through [platform plugins](plugins.md), including console platforms. |
@@ -25,7 +26,7 @@ Which platforms PlasmaBuild builds for, how far along each one is, and what you 
 | Precompiled headers | Supported |
 | Unity builds | Supported |
 | Build cache, local and shared | Supported |
-| Xcode project generation | Experimental |
+| Xcode project generation | Supported for macOS builds |
 | Coordinator and dashboard | Experimental |
 | Remote build agents | Not implemented |
 
@@ -35,7 +36,7 @@ Run `plasmabuild platforms list` to see the platforms your install knows about a
 
 | To build for | Install |
 | --- | --- |
-| Building PlasmaBuild or plugins from source | The .NET 10 SDK. The Windows and Linux release binaries are self-contained. |
+| Building PlasmaBuild or plugins from source | The .NET 10 SDK. The Windows, Linux and macOS release binaries are self-contained. |
 | Windows | Visual Studio 2022 with the C++ workload. |
 | Linux and FreeBSD | Clang 15 or later, or GCC, plus development headers and an archiver. |
 | Android | Android NDK r25 or later. Packaging also needs build-tools 35 or newer and a JDK. |
@@ -55,9 +56,9 @@ See [SDK selection and architectures](sdks.md) for the values to pass to `--arch
 
 PlasmaBuild uses Clang by default and honours the `CXX`, `CC` and `AR` environment variables, so you can point it at another compiler, including GCC. Shared libraries record their file name as their `SONAME`.
 
-## macOS and iOS Experimental
+## macOS
 
-PlasmaBuild finds the SDK through `xcrun` and compiles C, C++, Objective-C (`.m`) and Objective-C++ (`.mm`). Through `MacSettings`, a target can be an `.app` bundle or a universal binary for arm64 and x86_64. Links with debug information run `dsymutil`.
+PlasmaBuild finds the SDK through `xcrun` and compiles C, C++, Objective-C (`.m`) and Objective-C++ (`.mm`). Through `MacSettings`, a target can be an `.app` bundle or a universal binary for arm64 and x86_64. Links with debug information run `dsymutil`. Add `SupportedPlatforms.Add(TargetPlatform.Mac);` to existing targets. Run `plasmabuild build MyGame -p Mac -a X64` for Intel. Set `MacSettings.UniversalBinary = true;` to include both slices. For a bundle set `MacSettings.AppBundle = true;` and supply your own `MacSettings.BundleIdentifier`. Signing the resulting application is a separate distribution step.
 
 ## Android Experimental
 

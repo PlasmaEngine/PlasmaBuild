@@ -34,13 +34,16 @@ public sealed class ClangToolchainIntegrationTests
 
             var first = await BuildAsync(context, toolchain, target, module);
             AssertSuccess(first);
-            first.SuccessfulActions.Should().Be(3, "two compiles and a link");
+            var expectedActions = 3 + (context.Platform == TargetPlatform.Mac ? 1 : 0);
+            if (context.Platform == TargetPlatform.Mac)
+                first.ActionResults.Should().ContainSingle(result => result.Action.Description == "Generate Mixed.dSYM");
+            first.SuccessfulActions.Should().Be(expectedActions);
             (await RunAsync(executable)).Should().Be(7);
 
             var unchanged = await BuildAsync(context, toolchain, target, module);
             AssertSuccess(unchanged);
             unchanged.SuccessfulActions.Should().Be(0);
-            unchanged.SkippedActions.Should().Be(3);
+            unchanged.SkippedActions.Should().Be(expectedActions);
 
             File.WriteAllText(helper, "int helper(void) { int new = 6; return new; }\n");
             var changed = await BuildAsync(context, toolchain, target, module);
@@ -82,12 +85,15 @@ public sealed class ClangToolchainIntegrationTests
             var first = await BuildAsync(context, toolchain, target, module);
             AssertSuccess(first);
             first.ActionResults.Should().Contain(result => result.Action.Type == ActionType.GeneratePCH);
-            first.SuccessfulActions.Should().Be(4, "the PCH, two compiles and a link");
+            var expectedActions = 4 + (context.Platform == TargetPlatform.Mac ? 1 : 0);
+            if (context.Platform == TargetPlatform.Mac)
+                first.ActionResults.Should().ContainSingle(result => result.Action.Description == "Generate Mixed.dSYM");
+            first.SuccessfulActions.Should().Be(expectedActions);
             (await RunAsync(executable)).Should().Be(7);
 
             var unchanged = await BuildAsync(context, toolchain, target, module);
             AssertSuccess(unchanged);
-            unchanged.SkippedActions.Should().Be(4);
+            unchanged.SkippedActions.Should().Be(expectedActions);
 
             // Fingerprints must detect transitive header changes even when timestamps stay unchanged.
             var timestamp = File.GetLastWriteTimeUtc(nestedHeader);

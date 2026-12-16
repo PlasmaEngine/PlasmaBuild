@@ -2,11 +2,11 @@
 
 Install PlasmaBuild, create a project and run your first build. This takes about ten minutes on Windows with Visual Studio already installed.
 
-**PlasmaBuild 1.0.0 is the first stable release.** Windows, Linux and FreeBSD builds are supported. For other platforms, [Platforms](platforms.md) lists what works where.
+**PlasmaBuild 1.0.0 is the first stable release.** This branch supports Windows, Linux, FreeBSD and macOS builds. For other platforms, [Platforms](platforms.md) lists what works where.
 
 ## What you need
 
-- The Windows and Linux packages include the runtime and rule compiler. For source builds, the .NET tool or plugin development, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+- The Windows, Linux and macOS packages include the runtime and rule compiler. For source builds, the .NET tool or plugin development, install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 - A C++ toolchain for the platform you build for. On Windows that is Visual Studio 2022 with the C++ workload. [Platforms](platforms.md#what-each-platform-needs) has the others.
 
 ## Install
@@ -53,7 +53,19 @@ dotnet tool install --global PlasmaBuild.CLI --add-source .
 
 ### macOS
 
-There are no macOS downloads in 1.0. On a Mac, build PlasmaBuild from [source](https://github.com/PlasmaEngine/PlasmaBuild) with the .NET 10 SDK, as the README describes.
+Install full Xcode and check `xcodebuild -version` and `xcrun --sdk macosx --show-sdk-path`. If multiple copies are installed, set `DEVELOPER_DIR` to the desired Xcode Developer directory.
+
+Choose the [release archive](https://github.com/PlasmaEngine/PlasmaBuild/releases) ending in `macOS-arm64.tar.gz` for Apple Silicon or `macOS-x64.tar.gz` for Intel. Compare `shasum -a 256` on the download with the release checksum. Extract it and run these commands inside the extracted folder.
+
+```sh
+./install.sh
+export PATH="$HOME/.local/bin:$PATH"
+plasmabuild platforms list
+```
+
+Add the export to `~/.zshrc` to keep it across shells. The installer places the CLI in `~/Library/Application Support/PlasmaBuild/CLI`. Run the new archive’s installer to upgrade. To remove it, run `"$HOME/Library/Application Support/PlasmaBuild/CLI/install.sh" --uninstall`.
+
+The Mac archives were added after the original 1.0.0 tag. Verify them against `SHA256SUMS-macOS.txt`. If a download is unavailable or macOS blocks an unsigned build, use the .NET 10 SDK and run `dotnet build PlasmaBuild.CrossPlatform.slnf -c Release` from the repository root. Add `$PWD/src/PlasmaBuild.CLI/bin/Release/net10.0` to PATH from there.
 
 ### Check the install
 
@@ -73,14 +85,7 @@ plasmabuild create project Hello --template console
 cd Hello
 ```
 
-The console and game templates create a module and Windows target with a workspace. **Append the following to `Source/Hello/Private/Hello.cpp`** so the linker can find the entry point.
-
-```cpp
-#include <cstdio>
-int main() { std::puts("Hello from PlasmaBuild"); return 0; }
-```
-
-On Linux, add `SupportedPlatforms.Add(TargetPlatform.Linux);` after the Windows line in `Hello.target.cs`. For FreeBSD or macOS use `TargetPlatform.FreeBSD` or `TargetPlatform.Mac`.
+The console template includes a runnable C++ entry point. The game template still needs a `main` function. Both targets include Windows and Mac. For Linux or FreeBSD, add `SupportedPlatforms.Add(TargetPlatform.Linux);` or `SupportedPlatforms.Add(TargetPlatform.FreeBSD);` in `Hello.target.cs`.
 
 ## Build and run
 
@@ -131,7 +136,7 @@ plasmabuild generate list
 plasmabuild generate project --ide vs2022 --target Hello
 ```
 
-On Windows, open `Hello.sln`. For VS Code on other hosts, use `plasmabuild generate project --ide vscode --target Hello` and open `Hello.code-workspace`.
+On Windows, open `Hello.sln`. On Mac, run `plasmabuild generate workspace` and open `Hello.xcworkspace`. For VS Code on other hosts, use `plasmabuild generate project --ide vscode --target Hello` and open `Hello.code-workspace`.
 
 Use `vs2019`, `vs2022`, `vs2026`, `vscode`, `rider`, `cmake` or `xcode`. [IDEs and the Workbench](ide.md) covers each one.
 
@@ -166,6 +171,7 @@ Use `vs2019`, `vs2022`, `vs2026`, `vscode`, `rider`, `cmake` or `xcode`. [IDEs a
 ### Platforms
 
 - [Platforms](platforms.md) — Check toolchains and support status.
+- [macOS builds](macos-support-plan.md) — Build universal applications and test CLI archives.
 - [Platform and SDK selection](sdks.md) — Select an architecture and compiler.
 - [Device builds](devices.md) — Deploy to Android or a browser.
 - [WebAssembly](webassembly.md) — Set up Emscripten and run in the browser.

@@ -122,6 +122,9 @@ public sealed class WindowsToolchainTests : IDisposable
         toolchain.LinkerPath.Should().Be(Path.Combine(vcTools, "bin", $"Host{expectedHost}", "arm64", "link.exe"));
     }
 
+    // These fixtures model a filesystem through Path.Combine on the test host.
+    private static string HostPath(string path) => path.Replace('\\', Path.DirectorySeparatorChar);
+
     [Theory]
     [InlineData("arm64", new[] { @"bin\10.0.1\arm64\rc.exe", @"bin\10.0.1\x64\rc.exe" }, @"bin\10.0.1\arm64\rc.exe")]
     [InlineData("arm64", new[] { @"bin\10.0.1\x64\rc.exe" }, @"bin\10.0.1\x64\rc.exe")]
@@ -130,10 +133,10 @@ public sealed class WindowsToolchainTests : IDisposable
     public void FindResourceCompiler_PrefersTheHostsOwnRc(string host, string[] installed, string? expected)
     {
         var sdk = @"C:\Kits\10";
-        var files = installed.Select(file => Path.Combine(sdk, file)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var files = installed.Select(file => Path.Combine(sdk, HostPath(file))).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         MsvcToolchain.FindResourceCompiler(sdk, "10.0.1", host, files.Contains)
-            .Should().Be(expected == null ? null : Path.Combine(sdk, expected));
+            .Should().Be(expected == null ? null : Path.Combine(sdk, HostPath(expected)));
         MsvcToolchain.FindResourceCompiler("", "10.0.1", host, _ => true).Should().BeNull();
     }
 
@@ -202,7 +205,7 @@ public sealed class WindowsToolchainTests : IDisposable
     [InlineData(@"C:\LLVM\bin\clang-cl.exe", true)]
     public void ClangCl_IsRequestedThroughTheEnvironmentVariable(string? value, bool expected)
     {
-        ClangClToolchain.IsRequested(value).Should().Be(expected);
+        ClangClToolchain.IsRequested(value == null ? null : HostPath(value)).Should().Be(expected);
     }
 
     [Fact]
@@ -219,15 +222,15 @@ public sealed class WindowsToolchainTests : IDisposable
     [InlineData(@"D:\Tools\LLVM\clang-cl.exe", "x64", @"D:\Tools\LLVM")]
     public void ClangCl_FindTools_UsesTheRequestedOrVisualStudioLlvm(string requested, string host, string expectedFolder)
     {
-        string[] folders = [@"C:\VS\VC\Tools\Llvm\ARM64\bin", @"C:\VS\VC\Tools\Llvm\x64\bin", @"C:\Program Files\LLVM\bin", @"D:\Tools\LLVM"];
+        string[] folders = [HostPath(@"C:\VS\VC\Tools\Llvm\ARM64\bin"), HostPath(@"C:\VS\VC\Tools\Llvm\x64\bin"), HostPath(@"C:\Program Files\LLVM\bin"), HostPath(@"D:\Tools\LLVM")];
         var installed = folders
             .SelectMany(folder => new[] { "clang-cl.exe", "lld-link.exe", "llvm-lib.exe" }.Select(tool => Path.Combine(folder, tool)))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var tools = ClangClToolchain.FindTools(requested, [@"C:\Old", @"C:\VS"], @"C:\Program Files", host, installed.Contains, _ => null);
+        var tools = ClangClToolchain.FindTools(HostPath(requested), [HostPath(@"C:\Old"), HostPath(@"C:\VS")], HostPath(@"C:\Program Files"), host, installed.Contains, _ => null);
 
         tools.Should().Be(new LlvmWindowsTools(
-            Path.Combine(expectedFolder, "clang-cl.exe"), Path.Combine(expectedFolder, "lld-link.exe"), Path.Combine(expectedFolder, "llvm-lib.exe")));
+            Path.Combine(HostPath(expectedFolder), "clang-cl.exe"), Path.Combine(HostPath(expectedFolder), "lld-link.exe"), Path.Combine(HostPath(expectedFolder), "llvm-lib.exe")));
     }
 
     [Fact]
@@ -235,14 +238,14 @@ public sealed class WindowsToolchainTests : IDisposable
     {
         var installed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            @"C:\Program Files\LLVM\bin\clang-cl.exe",
-            @"C:\Program Files\LLVM\bin\lld-link.exe",
-            @"C:\Tools\clang-cl.exe", @"C:\Tools\lld-link.exe", @"C:\Tools\llvm-lib.exe"
+            HostPath(@"C:\Program Files\LLVM\bin\clang-cl.exe"),
+            HostPath(@"C:\Program Files\LLVM\bin\lld-link.exe"),
+            HostPath(@"C:\Tools\clang-cl.exe"), HostPath(@"C:\Tools\lld-link.exe"), HostPath(@"C:\Tools\llvm-lib.exe")
         };
 
-        ClangClToolchain.FindTools("clang-cl", [@"C:\VS"], @"C:\Program Files", "x64", installed.Contains, _ => @"C:\Tools\clang-cl.exe")
-            .Should().Be(new LlvmWindowsTools(@"C:\Tools\clang-cl.exe", @"C:\Tools\lld-link.exe", @"C:\Tools\llvm-lib.exe"));
-        ClangClToolchain.FindTools("clang-cl", [@"C:\VS"], @"C:\Program Files", "x64", installed.Contains, _ => null).Should().BeNull();
+        ClangClToolchain.FindTools("clang-cl", [HostPath(@"C:\VS")], HostPath(@"C:\Program Files"), "x64", installed.Contains, _ => HostPath(@"C:\Tools\clang-cl.exe"))
+            .Should().Be(new LlvmWindowsTools(HostPath(@"C:\Tools\clang-cl.exe"), HostPath(@"C:\Tools\lld-link.exe"), HostPath(@"C:\Tools\llvm-lib.exe")));
+        ClangClToolchain.FindTools("clang-cl", [HostPath(@"C:\VS")], HostPath(@"C:\Program Files"), "x64", installed.Contains, _ => null).Should().BeNull();
     }
 
     [Fact]

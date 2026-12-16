@@ -175,8 +175,10 @@ public sealed class ActionOutputCacheTests : IDisposable
         activity.RestoredBytes.Should().Be(activity.StoredBytes);
     }
 
-    [Fact]
-    public async Task ParallelExecutor_WithCache_RestoresDeletedOutputInsteadOfRunningTheTool()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ParallelExecutor_WithCache_RestoresDeletedOutputInsteadOfRunningTheTool(bool executable)
     {
         var root = Path.Combine(_directory, "process");
         Directory.CreateDirectory(root);
@@ -192,7 +194,7 @@ public sealed class ActionOutputCacheTests : IDisposable
             if (File.Exists(output))
                 File.Delete(output);
             var graph = new ActionGraph();
-            graph.AddAction(CopyAction(root, input, output));
+            graph.AddAction(CopyAction(root, input, output, executable));
             results.Add(await new ParallelExecutor(1, options).ExecuteAsync(graph));
         }
 
@@ -200,6 +202,8 @@ public sealed class ActionOutputCacheTests : IDisposable
         results[0].CachedActions.Should().Be(0);
         results[1].CachedActions.Should().Be(1);
         results[1].ActionResults.Single().WasCached.Should().BeTrue();
+        if (!OperatingSystem.IsWindows())
+            File.GetUnixFileMode(output).HasFlag(UnixFileMode.UserExecute).Should().Be(executable);
         File.ReadAllText(output).Should().Be("content");
     }
 
@@ -227,7 +231,7 @@ public sealed class ActionOutputCacheTests : IDisposable
         File.ReadAllLines(log).Should().HaveCount(2);
     }
 
-    internal static BuildAction CopyAction(string root, string input, string output) => new()
+    internal static BuildAction CopyAction(string root, string input, string output, bool executable = false) => new()
     {
         Id = "copy",
         Type = ActionType.Compile,
@@ -237,7 +241,7 @@ public sealed class ActionOutputCacheTests : IDisposable
             : $"\"/bin/cp\" {Path.GetFileName(input)} {Path.GetFileName(output)}",
         WorkingDirectory = root,
         Inputs = [new FileItem { Path = input }],
-        Outputs = [new FileItem { Path = output }]
+        Outputs = [new FileItem { Path = output, IsExecutable = executable }]
     };
 
     internal static ActionResult Succeeded(BuildAction action, string output = "") => new()

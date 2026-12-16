@@ -102,7 +102,7 @@ public sealed class VSCodeGenerator
 
     private bool IsMsvc =>
         _toolchain.CompilerPath != null &&
-        Path.GetFileNameWithoutExtension(_toolchain.CompilerPath).Equals("cl", StringComparison.OrdinalIgnoreCase);
+        Path.GetFileNameWithoutExtension(_toolchain.CompilerPath.Replace('\\', '/')).Equals("cl", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Writes <c>.vscode/c_cpp_properties.json</c>, <c>tasks.json</c> and <c>launch.json</c>, and creates
@@ -386,7 +386,7 @@ public sealed class VSCodeGenerator
         var system = context.Platform == TargetPlatform.Windows ? "windows"
             : PlatformRegistry.IsInGroup(context.Platform, "Apple") ? "macos"
             : "linux";
-        var compilerName = _toolchain.CompilerPath == null ? string.Empty : Path.GetFileNameWithoutExtension(_toolchain.CompilerPath);
+        var compilerName = _toolchain.CompilerPath == null ? string.Empty : Path.GetFileNameWithoutExtension(_toolchain.CompilerPath.Replace('\\', '/'));
         var compiler = IsMsvc ? "msvc"
             : compilerName.StartsWith("gcc", StringComparison.OrdinalIgnoreCase) || compilerName.StartsWith("g++", StringComparison.OrdinalIgnoreCase) ? "gcc"
             : "clang";

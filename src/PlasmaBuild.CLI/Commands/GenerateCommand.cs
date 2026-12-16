@@ -14,6 +14,8 @@ namespace PlasmaBuild.CLI.Commands;
 
 public static class GenerateCommand
 {
+    private static string DefaultIde => OperatingSystem.IsMacOS() ? "xcode" : "vs2022";
+
     public static Command Create()
     {
         var command = new Command("generate", "Generate project files or build scripts");
@@ -315,7 +317,7 @@ public static class GenerateCommand
 
         var ideOption = new Option<string>(
             ["--ide", "-i"],
-            () => "vs2022",
+            () => DefaultIde,
             "IDE to generate for (vs2019, vs2022, vs2026, vscode, rider, cmake, xcode)");
 
         var workspaceOption = new Option<string?>(
@@ -327,7 +329,7 @@ public static class GenerateCommand
 
         command.SetHandler(async (context) =>
         {
-            var ide = context.ParseResult.GetValueForOption(ideOption)?.ToLowerInvariant() ?? "vs2022";
+            var ide = context.ParseResult.GetValueForOption(ideOption)?.ToLowerInvariant() ?? DefaultIde;
             var workspace = context.ParseResult.GetValueForOption(workspaceOption);
 
             context.ExitCode = await GenerateWorkspaceFilesAsync(ide, workspace);
@@ -342,7 +344,7 @@ public static class GenerateCommand
 
         var ideOption = new Option<string>(
             ["--ide", "-i"],
-            () => "vs2022",
+            () => DefaultIde,
             "IDE to generate for (vs2019, vs2022, vs2026, vscode, rider, cmake, xcode)");
 
         var targetOption = new Option<string?>(
@@ -354,7 +356,7 @@ public static class GenerateCommand
 
         command.SetHandler(async (context) =>
         {
-            var ide = context.ParseResult.GetValueForOption(ideOption)?.ToLowerInvariant() ?? "vs2022";
+            var ide = context.ParseResult.GetValueForOption(ideOption)?.ToLowerInvariant() ?? DefaultIde;
             var target = context.ParseResult.GetValueForOption(targetOption);
 
             context.ExitCode = await GenerateProjectFilesAsync(ide, target);
@@ -982,6 +984,7 @@ public static class GenerateCommand
                     // Supported platforms
                     SupportedPlatforms.Add(TargetPlatform.Windows);
                     SupportedPlatforms.Add(TargetPlatform.Linux);
+                    SupportedPlatforms.Add(TargetPlatform.Mac);
 
                     // Build settings
                     UsePCHFiles = true;

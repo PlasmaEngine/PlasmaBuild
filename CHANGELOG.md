@@ -14,11 +14,20 @@ the tag `v<version>`; the release workflow publishes that section as the release
 
 ## [Unreleased]
 
+### Added
+
+- macOS CLI archives for arm64 and x64, a per-user installer and native build checks. New console projects include a runnable entry point and Mac target support.
+
+### Fixed
+
+- Xcode schemes resolve external targets and pass build arguments correctly. Mac target cleanup includes app bundles and debug symbols.
+- Cached Unix executables retain owner execute permission after a rebuild.
+
 ## [1.0.0] - 2026-12-12
 
 The first stable release, under the MIT License. It ships the Windows installer and ZIP (the CLI, the Workbench, the
 coordinator and dashboard, and the Visual Studio extension), Linux x64 and arm64 archives, and the CLI and SDK NuGet
-packages. There are no macOS packages yet; build from source on a Mac. The Windows packages are not code-signed, so
+packages. Unsigned macOS archives were added after tagging, with checksums in `SHA256SUMS-macOS.txt`. The Windows packages are not code-signed, so
 SmartScreen may warn; check downloads against `SHA256SUMS.txt`.
 
 ### Added

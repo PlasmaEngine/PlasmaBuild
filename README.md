@@ -29,7 +29,7 @@
 | Build cache (per-user, and shared over HTTP with `cache serve`) | Supported |
 | Precompiled headers, unity builds and parallel target builds | Supported |
 | Linux and FreeBSD builds (Clang, GCC) | Supported; Linux builds are tested in CI |
-| macOS builds and Xcode projects | Experimental; require host/toolchain validation |
+| macOS CLI and Xcode builds | Supported on Apple Silicon with full Xcode. Intel host validation pending |
 | iOS builds | Experimental; require host/toolchain validation |
 | Android builds, APK/App Bundle packaging and adb deployment | Experimental; require host/toolchain validation |
 | WebAssembly builds with Emscripten (threads, SIMD, WebGPU), browser `run` and `deploy` ([docs/webassembly.md](docs/webassembly.md)) | Experimental; tested in CI |
@@ -39,7 +39,7 @@
 
 ## Quick Start
 
-The Windows and Linux release binaries are self-contained. Install a native compiler. Use the .NET 10 SDK for source builds, .NET tool installation or plugin development. On Windows install Visual Studio 2022 or later with Desktop development with C++ and the Windows SDK. On Linux install Clang or GCC with development headers.
+The Windows, Linux and macOS release binaries are self-contained. Install a native compiler. Use the .NET 10 SDK for source builds, .NET tool installation or plugin development. On Windows install Visual Studio 2022 or later with Desktop development with C++ and the Windows SDK. On Linux install Clang or GCC with development headers.
 
 The [CLI reference](docs/cli.md), [rule API](docs/rule-reference.md), [Workbench](docs/operations.md) and [diagnostic index](docs/diagnostics.md) cover the steps after your first build.
 
@@ -52,10 +52,11 @@ Each release publishes these packages, with a `SHA256SUMS.txt`, on the [GitHub r
 | `PlasmaBuild-<version>-Windows-x64-Setup.exe` | Per-user installer: the CLI, the Workbench, the coordinator and dashboard, and the Visual Studio extension; adds PlasmaBuild to `PATH` |
 | `PlasmaBuild-<version>-Windows-x64.zip` | The same files without an installer |
 | `PlasmaBuild-<version>-Linux-x64.tar.gz`, `-Linux-arm64.tar.gz` | The CLI; run `./install.sh` from the extracted folder for a per-user install (`--prefix`, `--uninstall`) |
+| `PlasmaBuild-<version>-macOS-arm64.tar.gz`, `-macOS-x64.tar.gz` | Self-contained CLI and per-user `install.sh`. Choose arm64 for Apple Silicon. |
 | `PlasmaBuild.CLI.<version>.nupkg` | The CLI as a .NET tool |
 | `PlasmaBuild.Sdk.<version>.nupkg` | The plugin API for platform plugins (see [docs/plugins.md](docs/plugins.md)) |
 
-There are no macOS packages yet; on a Mac, build PlasmaBuild from source (below). The Windows packages are not code-signed, so Windows SmartScreen may warn before running them; check the download against `SHA256SUMS.txt`.
+The Mac archives added to v1.0.0 use `SHA256SUMS-macOS.txt`. For Mac setup and the source build fallback, see [macOS installation](docs/README.md#macos). The Windows packages are not code-signed, so Windows SmartScreen may warn before running them; check the download against `SHA256SUMS.txt`.
 
 Install the .NET tool from a downloaded package, or from a NuGet feed that has it:
 
@@ -99,14 +100,7 @@ plasmabuild create project Hello --template console
 cd Hello
 ```
 
-The console and game templates create a module, target and workspace. **Append an entry point** to `Source/Hello/Private/Hello.cpp` before building. Without it the linker reports a missing `main` or LNK1561.
-
-```cpp
-#include <cstdio>
-int main() { std::puts("Hello from PlasmaBuild"); return 0; }
-```
-
-The generated target lists Windows only. For Linux, add `SupportedPlatforms.Add(TargetPlatform.Linux);` after the Windows entry in `Hello.target.cs`. Use `TargetPlatform.FreeBSD` or `TargetPlatform.Mac` for those hosts.
+The console template includes a runnable C++ entry point. The game template still needs a `main` function. Both targets include Windows and Mac. For Linux or FreeBSD, add `SupportedPlatforms.Add(TargetPlatform.Linux);` or `SupportedPlatforms.Add(TargetPlatform.FreeBSD);` in `Hello.target.cs`.
 
 ```shell
 plasmabuild build Hello
@@ -116,7 +110,7 @@ plasmabuild explain Hello
 plasmabuild generate compile-commands --target Hello
 ```
 
-Look for `Hello from PlasmaBuild`, then zero compiled and linked actions on the second build. The default Windows x64 Development executable is `Binaries/Windows_Development/Hello.exe`. The last command writes `compile_commands.json`. On Windows, run `plasmabuild generate project --ide vs2022 --target Hello` and open `Hello.sln`. See the [rule examples](docs/rules.md) to extend the generated files.
+Look for `Hello from PlasmaBuild`, then zero compiled and linked actions on the second build. The default Windows x64 Development executable is `Binaries/Windows_Development/Hello.exe`. The last command writes `compile_commands.json`. On macOS, run `plasmabuild generate workspace` and open `Hello.xcworkspace`. On Windows, run `plasmabuild generate project --ide vs2022 --target Hello` and open `Hello.sln`. See the [rule examples](docs/rules.md) to extend the generated files.
 
 ## CLI Commands
 
@@ -257,6 +251,12 @@ To release:
 
 The CI workflow runs on GitHub Actions. For a `v*` tag it checks that the tag matches `Directory.Build.props`, builds the NuGet tool package, the Windows installer and ZIP, and the Linux and macOS archives, and publishes them with a `SHA256SUMS.txt` as a GitHub release (`scripts/publish-release.mjs`), with that version's changelog section as the notes. Versions with a `-` suffix, such as `<major>.<minor>.<patch>-preview.<n>`, are published as prereleases. Running the release job again for the same tag updates the release and replaces assets with the same name.
 
+### macOS release checks
+
+Run `bash scripts/package-macos.sh osx-arm64`, then `bash scripts/tests/test-macos.sh artifacts/installer/PlasmaBuild-<version>-macOS-arm64.tar.gz` with the actual filename. Repeat with `osx-x64` and the x64 archive on a Mac that can execute Intel binaries. CI exercises the arm64 archive on macOS and tests both archives on release tags.
+
+For signed releases set `MAC_RELEASE_RUNNER` to a trusted Apple Silicon runner label with Xcode, Rosetta, an unlocked signing keychain and a stored notarytool profile. Set the repository variables `MAC_SIGN_IDENTITY` and `MAC_NOTARY_PROFILE` to the Developer ID Application identity and profile names. Use the same two environment variables locally. The packager signs the native binaries and requires notarization acceptance when configured. Leaving both unset produces archives without Developer ID signing or notarization. Verify the downloaded package on a clean Mac before announcing a signed release.
+
 The release goes through the GitHub Releases API, with assets uploaded to `uploads.github.com`. The release job asks for `contents: write`, so the workflow token is enough unless `RELEASE_TOKEN` is set. To publish by hand, build the packages into one folder and run the script with `RELEASE_TOKEN` (or `GITHUB_TOKEN`) set and `--repository PlasmaEngine/PlasmaBuild`. Check what it would publish without a token:
 
 ```bash
@@ -297,7 +297,7 @@ On Linux and macOS, `scripts/sync-engine.sh --engine-path PATH [--ref REF] [--wh
 - For Linux and FreeBSD builds: Clang 15+ or GCC
 - For Android builds: Android NDK r25+
 - For WebAssembly builds: Emscripten 4.0.10+ ([emsdk](https://emscripten.org/docs/getting_started/downloads.html))
-- For macOS builds: Xcode or the Command Line Tools (`xcode-select --install`)
+- For macOS builds, install full Xcode and check `xcrun --sdk macosx --show-sdk-path`.
 - For iOS builds: Xcode 15+ (macOS only)
 - To build the Workbench (Windows): the Visual Studio C++ tools and the PlasmaUI submodule (`git submodule update --init --recursive`)
 

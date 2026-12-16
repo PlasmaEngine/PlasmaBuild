@@ -20,7 +20,7 @@ plasmabuild generate workspace --ide vs2022 --workspace MyGame
 | Rider | `rider` | The machine it runs on. |
 | VS Code | `vscode` | The machine it runs on. |
 | CMake | `cmake` | The machine it runs on. |
-| Xcode Experimental | `xcode` | Mac builds. |
+| Xcode | `xcode` | Mac builds. |
 
 Generate again after you add a module or target, or change settings that IntelliSense depends on, such as include paths and definitions. Generating does not cause the next build to relink.
 
@@ -76,13 +76,14 @@ plasmabuild generate project --ide cmake --target MyGame
 
 This writes a CMake project that builds natively with CMake, for tools that need one. The Rider generator writes a similar project that builds through PlasmaBuild.
 
-## Xcode Experimental
+## Xcode
 
 ```sh
 plasmabuild generate project --ide xcode --target MyGame
 ```
 
-Generates an Xcode project on a Mac. Builds run through PlasmaBuild, and compiler warnings and errors appear in the issue navigator.
+On macOS the default generator is Xcode. Open the generated `.xcworkspace` and select a target scheme. To build from Terminal use `xcodebuild -workspace MyGame.xcworkspace -scheme MyGame -configuration Development build`. Xcode Clean can leave external build products intact. Use `plasmabuild clean MyGame -p Mac -c Development` to remove them.
+Builds run through PlasmaBuild, and compiler warnings and errors appear in the issue navigator.
 
 ## clangd and analysis tools
 

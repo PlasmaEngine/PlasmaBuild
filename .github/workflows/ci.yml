@@ -90,6 +90,16 @@ jobs:
       if: runner.os != 'Windows'
       run: dotnet test PlasmaBuild.CrossPlatform.slnf --configuration Release --no-build --verbosity normal --logger trx --results-directory TestResults --collect:"XPlat Code Coverage"
 
+    - name: Test macOS archive and Xcode builds
+      if: runner.os == 'macOS'
+      run: |
+        uname -m
+        xcodebuild -version
+        xcrun --sdk macosx --show-sdk-version
+        xcrun clang++ --version
+        bash scripts/package-macos.sh osx-arm64 artifacts/mac-ci
+        bash scripts/tests/test-macos.sh artifacts/mac-ci/*-macOS-arm64.tar.gz
+
     - name: Test engine sync script
       shell: bash
       run: |
@@ -400,9 +410,9 @@ jobs:
             rid: linux-arm64
           - os: windows-latest
             rid: win-x64
-          - os: macos-latest
+          - os: ${{ vars.MAC_RELEASE_RUNNER || 'macos-latest' }}
             rid: osx-x64
-          - os: macos-latest
+          - os: ${{ vars.MAC_RELEASE_RUNNER || 'macos-latest' }}
             rid: osx-arm64
 
     steps:
@@ -434,17 +444,21 @@ jobs:
       run: bash scripts/package-linux.sh --rid ${{ matrix.rid }} --version "$PLASMABUILD_VERSION" --output release
 
     - name: Publish CLI
-      if: runner.os != 'Linux'
+      if: runner.os == 'Windows'
       shell: bash
       run: |
         dotnet publish src/PlasmaBuild.CLI/PlasmaBuild.CLI.csproj --configuration Release --runtime ${{ matrix.rid }} --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=false --output ./publish/${{ matrix.rid }}
 
-    - name: Archive (macOS)
+    - name: Package macOS CLI
       if: runner.os == 'macOS'
-      shell: bash
-      run: |
-        rid='${{ matrix.rid }}'
-        tar -C "publish/$rid" -czf "release/PlasmaBuild-$PLASMABUILD_VERSION-macOS-${rid#osx-}.tar.gz" .
+      env:
+        MAC_SIGN_IDENTITY: ${{ vars.MAC_SIGN_IDENTITY }}
+        MAC_NOTARY_PROFILE: ${{ vars.MAC_NOTARY_PROFILE }}
+      run: bash scripts/package-macos.sh "${{ matrix.rid }}" release
+
+    - name: Test macOS release package
+      if: runner.os == 'macOS'
+      run: bash scripts/tests/test-macos.sh release/*-macOS-*.tar.gz
 
     - name: Build Visual Studio extension
       if: runner.os == 'Windows'
