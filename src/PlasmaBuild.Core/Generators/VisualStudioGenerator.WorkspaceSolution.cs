@@ -177,7 +177,7 @@ public sealed partial class VisualStudioGenerator
         sb.AppendLine("  <PropertyGroup Label=\"Globals\">");
         sb.AppendLine($"    <VCProjectVersion>{toolsVersion}</VCProjectVersion>");
         sb.AppendLine($"    <ProjectGuid>{{{project.Guid}}}</ProjectGuid>");
-        sb.AppendLine($"    <RootNamespace>{project.DisplayName.Replace(" ", string.Empty)}</RootNamespace>");
+        sb.AppendLine($"    <RootNamespace>{EscapeXmlAttribute(project.DisplayName.Replace(" ", string.Empty))}</RootNamespace>");
         sb.AppendLine("    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>");
         sb.AppendLine("    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>");
         sb.AppendLine("    <PlasmaBuildIntegrationVersion>1</PlasmaBuildIntegrationVersion>");
@@ -217,7 +217,7 @@ public sealed partial class VisualStudioGenerator
                 ? GetWorkspaceDeployOutputPath(project.Target, config, project.Platform.Platform, project.Platform.Architecture)
                 : GetWorkspaceTargetOutputPath(project.Target, config, project.Platform.Platform, project.Platform.Architecture);
             var outputReference = project.IsAndroidApplication
-                ? $"$(SolutionDir){outputPath}"
+                ? EscapeXmlAttribute($"$(SolutionDir){outputPath}")
                 : GetWorkspaceTargetOutputReference(
                     CreateWorkspaceTargetForVariant(compiledRules, project.Target, config, project.Platform),
                     config,
@@ -293,7 +293,7 @@ public sealed partial class VisualStudioGenerator
                 // plugin, with the device output in a console window.
                 var runArguments = $"run {project.Target.Name} -c {config} --platform {project.Platform.Platform} --arch {project.Platform.Architecture}";
                 sb.AppendLine("    <LocalDebuggerCommand>$(ComSpec)</LocalDebuggerCommand>");
-                sb.AppendLine($"    <LocalDebuggerCommandArguments>/s /c \"{EscapeXmlAttribute(_plasmaBuildCommand)} {runArguments}\"</LocalDebuggerCommandArguments>");
+                sb.AppendLine($"    <LocalDebuggerCommandArguments>/s /c \"{EscapeXmlAttribute(_plasmaBuildCommand)} {EscapeXmlAttribute(runArguments)}\"</LocalDebuggerCommandArguments>");
                 sb.AppendLine($"    <LocalDebuggerWorkingDirectory>{EscapeXmlAttribute(_projectRoot)}</LocalDebuggerWorkingDirectory>");
                 sb.AppendLine("    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>");
             }
@@ -362,7 +362,7 @@ public sealed partial class VisualStudioGenerator
         sb.AppendLine("  <PropertyGroup Label=\"Globals\">");
         sb.AppendLine($"    <VCProjectVersion>{toolsVersion}</VCProjectVersion>");
         sb.AppendLine($"    <ProjectGuid>{{{projectGuid}}}</ProjectGuid>");
-        sb.AppendLine($"    <RootNamespace>{workspace.Name}</RootNamespace>");
+        sb.AppendLine($"    <RootNamespace>{EscapeXmlAttribute(workspace.Name)}</RootNamespace>");
         sb.AppendLine("    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>");
         sb.AppendLine("  </PropertyGroup>");
         AppendPlasmaBuildCommandProperties(sb);
@@ -413,8 +413,8 @@ public sealed partial class VisualStudioGenerator
                     sb.AppendLine($"    <NMakeReBuildCommandLine>{BuildWorkspacePlasmaBuildCommand(cleanArguments, buildArguments)}</NMakeReBuildCommandLine>");
                     sb.AppendLine($"    <NMakeCleanCommandLine>{BuildWorkspacePlasmaBuildCommand(cleanArguments)}</NMakeCleanCommandLine>");
                     sb.AppendLine($"    <NMakeOutput>{outputReference}</NMakeOutput>");
-                    sb.AppendLine($"    <NMakeIncludeSearchPath>{string.Join(';', includePaths)}</NMakeIncludeSearchPath>");
-                    sb.AppendLine($"    <NMakePreprocessorDefinitions>{string.Join(';', definitions)};$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>");
+                    sb.AppendLine($"    <NMakeIncludeSearchPath>{EscapeXmlAttribute(string.Join(';', includePaths))}</NMakeIncludeSearchPath>");
+                    sb.AppendLine($"    <NMakePreprocessorDefinitions>{EscapeXmlAttribute(string.Join(';', definitions))};$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>");
                     sb.AppendLine("  </PropertyGroup>");
                 }
             }
@@ -426,7 +426,7 @@ public sealed partial class VisualStudioGenerator
         foreach (var source in sourceFiles)
         {
             var relativePath = Path.GetRelativePath(projectDirectory, source);
-            sb.AppendLine($"    <ClCompile Include=\"{relativePath}\" />");
+            sb.AppendLine($"    <ClCompile Include=\"{EscapeXmlAttribute(relativePath)}\" />");
         }
         sb.AppendLine("  </ItemGroup>");
 
@@ -434,7 +434,7 @@ public sealed partial class VisualStudioGenerator
         foreach (var header in headerFiles)
         {
             var relativePath = Path.GetRelativePath(projectDirectory, header);
-            sb.AppendLine($"    <ClInclude Include=\"{relativePath}\" />");
+            sb.AppendLine($"    <ClInclude Include=\"{EscapeXmlAttribute(relativePath)}\" />");
         }
         sb.AppendLine("  </ItemGroup>");
 
@@ -444,7 +444,7 @@ public sealed partial class VisualStudioGenerator
             foreach (var ruleFile in ruleFiles)
             {
                 var relativePath = Path.GetRelativePath(projectDirectory, ruleFile);
-                sb.AppendLine($"    <None Include=\"{relativePath}\" />");
+                sb.AppendLine($"    <None Include=\"{EscapeXmlAttribute(relativePath)}\" />");
             }
             sb.AppendLine("  </ItemGroup>");
         }
@@ -605,7 +605,7 @@ public sealed partial class VisualStudioGenerator
 
     private string BuildWorkspacePlasmaBuildCommand(string arguments)
     {
-        return $"cd /d \"{EscapeXmlAttribute(_projectRoot)}\" &amp;&amp; {EscapeXmlAttribute(_plasmaBuildCommand)} {arguments}";
+        return $"cd /d \"{EscapeXmlAttribute(_projectRoot)}\" &amp;&amp; {EscapeXmlAttribute(_plasmaBuildCommand)} {EscapeXmlAttribute(arguments)}";
     }
 
     /// <summary>
@@ -688,13 +688,13 @@ public sealed partial class VisualStudioGenerator
     private string BuildWorkspacePlasmaBuildCommand(string firstArguments, string secondArguments)
     {
         var command = EscapeXmlAttribute(_plasmaBuildCommand);
-        return $"cd /d \"{EscapeXmlAttribute(_projectRoot)}\" &amp;&amp; {command} {firstArguments} &amp;&amp; {command} {secondArguments}";
+        return $"cd /d \"{EscapeXmlAttribute(_projectRoot)}\" &amp;&amp; {command} {EscapeXmlAttribute(firstArguments)} &amp;&amp; {command} {EscapeXmlAttribute(secondArguments)}";
     }
 
     private string BuildWorkspacePlasmaBuildCommand(string firstArguments, string secondArguments, string thirdArguments)
     {
         var command = EscapeXmlAttribute(_plasmaBuildCommand);
-        return $"cd /d \"{EscapeXmlAttribute(_projectRoot)}\" &amp;&amp; {command} {firstArguments} &amp;&amp; {command} {secondArguments} &amp;&amp; {command} {thirdArguments}";
+        return $"cd /d \"{EscapeXmlAttribute(_projectRoot)}\" &amp;&amp; {command} {EscapeXmlAttribute(firstArguments)} &amp;&amp; {command} {EscapeXmlAttribute(secondArguments)} &amp;&amp; {command} {EscapeXmlAttribute(thirdArguments)}";
     }
 
     private async Task GenerateWorkspaceSolutionAsync(
@@ -843,16 +843,16 @@ public sealed partial class VisualStudioGenerator
         {
             foreach (var config in GeneratorConfigurations)
             {
-                sb.AppendLine($"    <BuildType Name=\"{GetWorkspaceConfigurationName(target, config)}\" />");
+                sb.AppendLine($"    <BuildType Name=\"{EscapeXmlAttribute(GetWorkspaceConfigurationName(target, config))}\" />");
             }
         }
         foreach (var platform in GetWorkspacePlatformNames(targets))
         {
-            sb.AppendLine($"    <Platform Name=\"{platform}\" />");
+            sb.AppendLine($"    <Platform Name=\"{EscapeXmlAttribute(platform)}\" />");
         }
         sb.AppendLine("  </Configurations>");
         sb.AppendLine("  <Folder Name=\"/Project/\">");
-        sb.AppendLine($"    <Project Path=\"{relativePath}\">");
+        sb.AppendLine($"    <Project Path=\"{EscapeXmlAttribute(relativePath)}\">");
         foreach (var target in targets)
         {
             foreach (var config in GeneratorConfigurations)
@@ -862,8 +862,8 @@ public sealed partial class VisualStudioGenerator
                 {
                     var solutionConfiguration = $"{solutionConfigurationName}|{platform.VisualStudioPlatform}";
                     var projectConfigurationName = GetWorkspaceProjectConfigurationName(target, config, platform);
-                    sb.AppendLine($"      <BuildType Solution=\"{solutionConfiguration}\" Project=\"{projectConfigurationName}\" />");
-                    sb.AppendLine($"      <Platform Solution=\"{solutionConfiguration}\" Project=\"{WorkspaceProjectPlatform}\" />");
+                    sb.AppendLine($"      <BuildType Solution=\"{EscapeXmlAttribute(solutionConfiguration)}\" Project=\"{EscapeXmlAttribute(projectConfigurationName)}\" />");
+                    sb.AppendLine($"      <Platform Solution=\"{EscapeXmlAttribute(solutionConfiguration)}\" Project=\"{WorkspaceProjectPlatform}\" />");
                 }
             }
         }
@@ -878,7 +878,7 @@ public sealed partial class VisualStudioGenerator
             {
                 var actionProjectPath = Path.GetRelativePath(_projectRoot, actionProject.Path).Replace('\\', '/');
                 var actionProjectPlatform = GetWorkspaceActionProjectPlatform(actionProject);
-                sb.AppendLine($"    <Project Path=\"{actionProjectPath}\">");
+                sb.AppendLine($"    <Project Path=\"{EscapeXmlAttribute(actionProjectPath)}\">");
                 foreach (var solutionTarget in targets)
                 {
                     foreach (var config in GeneratorConfigurations)
@@ -887,19 +887,19 @@ public sealed partial class VisualStudioGenerator
                         foreach (var platform in GetWorkspacePlatformVariants(solutionTarget))
                         {
                             var solutionConfiguration = $"{solutionConfigurationName}|{platform.VisualStudioPlatform}";
-                            sb.AppendLine($"      <BuildType Solution=\"{solutionConfiguration}\" Project=\"{config}\" />");
-                            sb.AppendLine($"      <Platform Solution=\"{solutionConfiguration}\" Project=\"{actionProjectPlatform}\" />");
+                            sb.AppendLine($"      <BuildType Solution=\"{EscapeXmlAttribute(solutionConfiguration)}\" Project=\"{config}\" />");
+                            sb.AppendLine($"      <Platform Solution=\"{EscapeXmlAttribute(solutionConfiguration)}\" Project=\"{EscapeXmlAttribute(actionProjectPlatform)}\" />");
 
                             var isActiveConfiguration =
                                 actionProject.Target.Name.Equals(solutionTarget.Name, StringComparison.OrdinalIgnoreCase) &&
                                 actionProject.Platform.VisualStudioPlatform.Equals(platform.VisualStudioPlatform, StringComparison.OrdinalIgnoreCase);
                             if (!isActiveConfiguration)
                             {
-                                sb.AppendLine($"      <Build Solution=\"{solutionConfiguration}\" Project=\"false\" />");
+                                sb.AppendLine($"      <Build Solution=\"{EscapeXmlAttribute(solutionConfiguration)}\" Project=\"false\" />");
                             }
                             else if (UsesVisualStudioDeploy(actionProject))
                             {
-                                sb.AppendLine($"      <Deploy Solution=\"{solutionConfiguration}\" />");
+                                sb.AppendLine($"      <Deploy Solution=\"{EscapeXmlAttribute(solutionConfiguration)}\" />");
                             }
                         }
                     }
@@ -1084,7 +1084,7 @@ public sealed partial class VisualStudioGenerator
         var outputDirectory = configTarget.OutputDirectory;
         if (string.IsNullOrWhiteSpace(outputDirectory))
         {
-            return $"$(SolutionDir){conventionPath}";
+            return EscapeXmlAttribute($"$(SolutionDir){conventionPath}");
         }
 
         var fileName = Path.GetFileName(conventionPath);
@@ -1095,7 +1095,7 @@ public sealed partial class VisualStudioGenerator
 
         var conventionFullPath = Path.GetFullPath(Path.Combine(_projectRoot, conventionPath));
         return string.Equals(fullPath, conventionFullPath, StringComparison.OrdinalIgnoreCase)
-            ? $"$(SolutionDir){conventionPath}"
+            ? EscapeXmlAttribute($"$(SolutionDir){conventionPath}")
             : EscapeXmlAttribute(fullPath);
     }
 
@@ -1157,7 +1157,7 @@ public sealed partial class VisualStudioGenerator
         sb.AppendLine("  <ItemGroup>");
         foreach (var filter in filters.OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
         {
-            sb.AppendLine($"    <Filter Include=\"{filter}\">");
+            sb.AppendLine($"    <Filter Include=\"{EscapeXmlAttribute(filter)}\">");
             sb.AppendLine($"      <UniqueIdentifier>{{{GenerateGuid($"WorkspaceFilter:{filter}")}}}</UniqueIdentifier>");
             sb.AppendLine("    </Filter>");
         }
@@ -1169,10 +1169,10 @@ public sealed partial class VisualStudioGenerator
             foreach (var file in group.OrderBy(f => f.File, StringComparer.OrdinalIgnoreCase))
             {
                 var relativePath = Path.GetRelativePath(projectDirectory, file.File);
-                sb.AppendLine($"    <{file.ItemType} Include=\"{relativePath}\">");
+                sb.AppendLine($"    <{file.ItemType} Include=\"{EscapeXmlAttribute(relativePath)}\">");
                 if (!string.IsNullOrEmpty(file.Filter))
                 {
-                    sb.AppendLine($"      <Filter>{file.Filter}</Filter>");
+                    sb.AppendLine($"      <Filter>{EscapeXmlAttribute(file.Filter)}</Filter>");
                 }
                 sb.AppendLine($"    </{file.ItemType}>");
             }
@@ -1222,7 +1222,7 @@ public sealed partial class VisualStudioGenerator
                 var configurationName = GetWorkspaceConfigurationName(target, config);
                 foreach (var platform in GetWorkspacePlatformVariants(target))
                 {
-                    sb.AppendLine($"  <PropertyGroup Condition=\"'$(Configuration)|$(Platform)'=='{configurationName}|{platform.VisualStudioPlatform}'\">");
+                    sb.AppendLine($"  <PropertyGroup Condition=\"'$(Configuration)|$(Platform)'=='{EscapeXmlAttribute(configurationName)}|{platform.VisualStudioPlatform}'\">");
                     if (target.Type == TargetType.Executable)
                     {
                         var outputReference = GetWorkspaceTargetOutputReference(
