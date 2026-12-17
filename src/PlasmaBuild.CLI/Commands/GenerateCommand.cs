@@ -216,14 +216,20 @@ public static class GenerateCommand
                 var targetFile = TargetFileResolver.ResolveTargetFile(targetName, workingDir);
                 if (targetFile == null)
                 {
-                    AnsiConsole.MarkupLine("[red]Error:[/] No target file found.");
+                    var message = string.IsNullOrEmpty(targetName)
+                        ? "No target file found."
+                        : $"Target '{targetName.EscapeMarkup()}' not found.";
+                    AnsiConsole.MarkupLine($"[red]Error:[/] {message}");
                     return 1;
                 }
 
                 var target = TargetFileResolver.SelectTarget(targets, targetName, targetFile);
                 if (target == null)
                 {
-                    AnsiConsole.MarkupLine("[red]Error:[/] No target found.");
+                    var message = string.IsNullOrEmpty(targetName)
+                        ? "No target found."
+                        : $"Target '{targetName.EscapeMarkup()}' not found.";
+                    AnsiConsole.MarkupLine($"[red]Error:[/] {message}");
                     return 1;
                 }
 
@@ -382,7 +388,10 @@ public static class GenerateCommand
         var targetFile = TargetFileResolver.ResolveTargetFile(targetName, workingDir);
         if (targetFile == null)
         {
-            AnsiConsole.MarkupLine("[red]Error:[/] No target file found. Create a .target.cs file first.");
+            var message = string.IsNullOrEmpty(targetName)
+                ? "No target file found. Create a .target.cs file first."
+                : $"Target '{targetName.EscapeMarkup()}' not found.";
+            AnsiConsole.MarkupLine($"[red]Error:[/] {message}");
             return 1;
         }
 
@@ -422,7 +431,10 @@ public static class GenerateCommand
         var target = TargetFileResolver.SelectTarget(targets, targetName, targetFile);
         if (target == null)
         {
-            AnsiConsole.MarkupLine("[red]Error:[/] No targets found.");
+            var message = string.IsNullOrEmpty(targetName)
+                ? "No targets found."
+                : $"Target '{targetName.EscapeMarkup()}' not found.";
+            AnsiConsole.MarkupLine($"[red]Error:[/] {message}");
             return 1;
         }
 

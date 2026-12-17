@@ -37,6 +37,8 @@ public static class TargetFileResolver
                 if (found != null)
                     return found;
             }
+
+            return null;
         }
 
         return RuleFileSearch.GetFiles(searchDir, "*.target.cs").FirstOrDefault();
@@ -63,6 +65,20 @@ public static class TargetFileResolver
 
             if (byName != null)
                 return byName;
+
+            if (!string.IsNullOrEmpty(targetFilePath))
+            {
+                var fileName = GetTargetFileBaseName(targetFilePath);
+                var byFile = targets.FirstOrDefault(t =>
+                    t.GetType().Name.Equals(fileName, StringComparison.OrdinalIgnoreCase) ||
+                    t.Name.Equals(fileName, StringComparison.OrdinalIgnoreCase) ||
+                    $"{t.Name}Target".Equals(fileName, StringComparison.OrdinalIgnoreCase));
+
+                if (byFile != null)
+                    return byFile;
+            }
+
+            return null;
         }
 
         if (!string.IsNullOrEmpty(targetFilePath))
