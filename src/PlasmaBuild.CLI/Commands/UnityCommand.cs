@@ -77,7 +77,9 @@ public static class UnityCommand
         var targetFile = TargetFileResolver.ResolveTargetFile(target, workingDirectory);
         if (targetFile == null)
         {
-            return Fail("No target file found. Create a .target.cs file or specify a target.");
+            return Fail(string.IsNullOrEmpty(target)
+                ? "No target file found. Create a .target.cs file or specify a target."
+                : $"Target '{target}' not found.");
         }
 
         if (!PlatformArguments.TryParsePlatform(platform, out var targetPlatform, out var platformError))
@@ -115,7 +117,9 @@ public static class UnityCommand
             var selected = TargetFileResolver.SelectTarget(targets, target, targetFile);
             if (selected == null)
             {
-                return Fail("No target found.");
+                return Fail(string.IsNullOrEmpty(target)
+                    ? "No target found."
+                    : $"Target '{target}' not found.");
             }
 
             // Each module is checked once, with the first target in build order that compiles it.

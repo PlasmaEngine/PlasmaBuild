@@ -148,7 +148,10 @@ public static class DeployCommand
         var targetFile = TargetFileResolver.ResolveTargetFile(target, workingDirectory);
         if (targetFile == null)
         {
-            WriteError("PB3007", "No target file found. Create a .target.cs file or specify a target.", useVisualStudioDiagnostics);
+            var message = string.IsNullOrEmpty(target)
+                ? "No target file found. Create a .target.cs file or specify a target."
+                : $"Target '{target}' not found.";
+            WriteError("PB3007", message, useVisualStudioDiagnostics);
             return 1;
         }
 
@@ -178,7 +181,10 @@ public static class DeployCommand
 
         if (targetRules == null)
         {
-            WriteError("PB3009", "No target found.", useVisualStudioDiagnostics);
+            var message = string.IsNullOrEmpty(target)
+                ? "No target found."
+                : $"Target '{target}' not found.";
+            WriteError("PB3009", message, useVisualStudioDiagnostics);
             return 1;
         }
 
