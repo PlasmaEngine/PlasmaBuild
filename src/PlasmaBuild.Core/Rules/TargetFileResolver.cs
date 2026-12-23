@@ -1,6 +1,11 @@
 // Plasma Build System
 // Copyright (c) 2026 Plasma Technology. Licensed under the MIT License.
 
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using PlasmaBuild.Core.Platforms;
+
 namespace PlasmaBuild.Core.Rules;
 
 /// <summary>
@@ -9,8 +14,10 @@ namespace PlasmaBuild.Core.Rules;
 public static class TargetFileResolver
 {
     /// <summary>
-    /// Finds a target file by explicit path, target name, or first match in the search directory.
+    /// Finds a target's rule file by explicit path, file name, or the name of a target class declared in any rule
+    /// file. Without a target, returns the first target file in the search directory.
     /// </summary>
+    /// <returns>The rule file, or null when an explicit target does not exist or there are no target files.</returns>
     public static string? ResolveTargetFile(string? target, string? searchDirectory = null)
     {
         var searchDir = searchDirectory ?? Environment.CurrentDirectory;
@@ -19,6 +26,10 @@ public static class TargetFileResolver
         {
             if (File.Exists(target))
                 return Path.GetFullPath(target);
+
+            // The file search treats these as wildcards, which would select an arbitrary target.
+            if (target.Contains('*') || target.Contains('?'))
+                return null;
 
             var withExt = target.EndsWith(".target.cs", StringComparison.OrdinalIgnoreCase)
                 ? target
@@ -38,7 +49,7 @@ public static class TargetFileResolver
                     return found;
             }
 
-            return null;
+            return FindDeclaringFile(target, searchDir);
         }
 
         return RuleFileSearch.GetFiles(searchDir, "*.target.cs").FirstOrDefault();
@@ -94,6 +105,68 @@ public static class TargetFileResolver
         }
 
         return targets.First();
+    }
+
+    /// <summary>
+    /// Finds the rule file that declares a target class, for targets that share a file or whose file has another name.
+    /// Reads the syntax only, so an unknown target is reported before any rule is compiled or output is cleaned.
+    /// </summary>
+    private static string? FindDeclaringFile(string target, string searchDirectory)
+    {
+        var ruleFiles = RuleFileSearch.FindRuleFiles(searchDirectory);
+        var classes = ruleFiles.TargetFiles
+            .Concat(ruleFiles.AllFiles.Except(ruleFiles.TargetFiles))
+            .Where(file => PlatformFolders.IsRuleFileAvailable(Path.GetRelativePath(searchDirectory, file)))
+            .SelectMany(file => CSharpSyntaxTree
+                .ParseText(File.ReadAllText(file), CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.CSharp12))
+                .GetCompilationUnitRoot()
+                .DescendantNodes()
+                .OfType<ClassDeclarationSyntax>()
+                .Select(declaration => (File: file, Declaration: declaration)))
+            .ToList();
+        var baseNames = classes
+            .Where(item => item.Declaration.BaseList != null)
+            .GroupBy(item => item.Declaration.Identifier.Text)
+            .ToDictionary(group => group.Key, group => GetSimpleName(group.First().Declaration.BaseList!.Types[0].Type));
+
+        return classes.FirstOrDefault(item =>
+            MatchesTargetName(item.Declaration.Identifier.Text, target) &&
+            !item.Declaration.Modifiers.Any(SyntaxKind.AbstractKeyword) &&
+            IsTargetClass(item.Declaration.Identifier.Text)).File;
+
+        bool IsTargetClass(string className)
+        {
+            var visited = new HashSet<string>();
+            var current = className;
+            while (visited.Add(current) && baseNames.TryGetValue(current, out var baseName))
+            {
+                if (baseName == nameof(TargetRules))
+                    return true;
+
+                current = baseName;
+            }
+
+            return false;
+        }
+    }
+
+    private static string GetSimpleName(TypeSyntax type) => type switch
+    {
+        QualifiedNameSyntax qualified => qualified.Right.Identifier.Text,
+        AliasQualifiedNameSyntax alias => alias.Name.Identifier.Text,
+        SimpleNameSyntax simple => simple.Identifier.Text,
+        _ => type.ToString()
+    };
+
+    /// <summary>
+    /// The names <see cref="SelectTarget"/> accepts for a target class; <see cref="TargetRules.Name"/> is the class
+    /// name without "Target".
+    /// </summary>
+    private static bool MatchesTargetName(string className, string target)
+    {
+        var name = className.Replace("Target", "");
+        return new[] { className, name, $"{name}Target" }.Contains(target, StringComparer.OrdinalIgnoreCase) ||
+            className.Equals($"{target}Target", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string GetTargetFileBaseName(string targetFilePath)

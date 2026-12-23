@@ -138,6 +138,62 @@ public sealed class CliEndToEndTests : IDisposable
         quiet.Lines[1].Should().StartWith("BUILD FAILED: Game - ");
     }
 
+    [MsvcFact]
+    public async Task Build_NamedTargetsSharingAnUnrelatedRuleFile_PlanTheirOwnModules()
+    {
+        WriteSharedTargets();
+
+        foreach (var (name, source, otherSource) in new[] { ("Viewer", "Viewer.cpp", "Baker.cpp"), ("BakerTarget", "Baker.cpp", "Viewer.cpp") })
+        {
+            var dryRun = await RunAsync("build", name, "--dry-run", "--result-json", "out/dry-run.json");
+
+            dryRun.ExitCode.Should().Be(0, dryRun.Output);
+            using var result = ReadJson("out/dry-run.json");
+            result.RootElement.GetProperty("target").GetString().Should().Be(name.Replace("Target", ""));
+            var planned = result.RootElement.GetProperty("plannedActions").GetRawText();
+            planned.Should().Contain(source).And.NotContain(otherSource).And.NotContain("Main.cpp");
+        }
+
+        var explain = await RunAsync("explain", "Baker");
+        explain.ExitCode.Should().Be(0, explain.Output);
+        explain.Output.Should().Contain("Baker.cpp").And.NotContain("Viewer.cpp");
+
+        var generate = await RunAsync("generate", "compile-commands", "--target", "Viewer", "--platform", "Windows", "-o", "out/compile_commands.json");
+        generate.ExitCode.Should().Be(0, generate.Output);
+        File.ReadAllText(Path.Combine(_root, "out/compile_commands.json")).Should().Contain("Viewer.cpp").And.NotContain("Baker.cpp");
+    }
+
+    [Theory]
+    [InlineData("build", "Missing", "--clean")]
+    [InlineData("build", "ViewerModule", "--clean")]
+    [InlineData("build", "Tools")]
+    [InlineData("build", "Missing.target.cs", "--clean")]
+    [InlineData("deploy", "Missing", "-o", "out/deploy")]
+    [InlineData("generate", "compile-commands", "--target", "Missing", "--platform", "Windows")]
+    [InlineData("unity", "check", "Missing")]
+    public async Task UnknownTarget_WithSharedRuleFile_FailsWithoutCleaningOrSelectingAnother(params string[] args)
+    {
+        WriteSharedTargets();
+        var kept = Write("Binaries/Windows_Development/keep.txt", "");
+
+        var result = await RunAsync(args);
+
+        result.ExitCode.Should().Be(1, result.Output);
+        result.Output.Should().Contain("not found");
+        File.Exists(kept).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task UnknownTarget_InAProjectWithoutModules_Fails()
+    {
+        Directory.Delete(Path.Combine(_root, "Source"), recursive: true);
+
+        var result = await RunAsync("build", "Missing");
+
+        result.ExitCode.Should().Be(1, result.Output);
+        result.Output.Should().Contain("Target 'Missing' not found.");
+    }
+
     [Fact]
     public async Task InvalidConfiguration_ListsTheValidValues()
     {
@@ -187,6 +243,17 @@ public sealed class CliEndToEndTests : IDisposable
 
         var module = root.GetProperty("modules").EnumerateArray().Single(item => item.GetProperty("name").GetString() == "GameModule");
         module.GetProperty("resolved").GetProperty("compiledInto").EnumerateArray().Select(name => name.GetString()).Should().Equal("Game");
+    }
+
+    private void WriteSharedTargets()
+    {
+        var viewer = Target("Viewer", "ViewerModule");
+        Write("Tools.target.cs", viewer + Target("Baker", "BakerModule").Replace("using PlasmaBuild.Core.Configuration;\nusing PlasmaBuild.Core.Rules;\n", ""));
+        foreach (var name in new[] { "Viewer", "Baker" })
+        {
+            Write($"Source/{name}/{name}.module.cs", Module($"{name}Module", $"Source/{name}"));
+            Write($"Source/{name}/Private/{name}.cpp", "int main() { return 0; }\n");
+        }
     }
 
     private static string Target(string name, string module, string? dependsOn = null) =>
