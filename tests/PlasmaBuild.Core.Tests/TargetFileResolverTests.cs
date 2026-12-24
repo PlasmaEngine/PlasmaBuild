@@ -75,6 +75,50 @@ public class TargetFileResolverTests
         }
     }
 
+    [Theory]
+    [InlineData("Player", "Tools.target.cs")]
+    [InlineData("shadercompiler", "Tools.target.cs")]
+    [InlineData("ShaderCompilerTarget", "Tools.target.cs")]
+    [InlineData("Derived", "Tools.target.cs")]
+    [InlineData("InHelper", "Shared.pb.cs")]
+    [InlineData("Alpha", "Alpha.target.cs")]
+    [InlineData(null, "Alpha.target.cs")]
+    [InlineData("Missing", null)]
+    [InlineData("Missing.target.cs", null)]
+    [InlineData("Commented", null)]
+    [InlineData("SharedBase", null)]
+    [InlineData("ToolOptions", null)]
+    [InlineData("ToolModule", null)]
+    [InlineData("*", null)]
+    [InlineData("Alph?", null)]
+    public void ResolveTargetFile_FindsTheFileThatDeclaresTheTargetClass(string? target, string? expectedFile)
+    {
+        var tempDir = Directory.CreateTempSubdirectory("plasmabuild-target-test-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(tempDir, "Alpha.target.cs"), "public class AlphaTarget : TargetRules { }");
+            File.WriteAllText(Path.Combine(tempDir, "Tools.target.cs"), """
+                namespace Rules;
+                public class PlayerTarget : PlasmaBuild.Core.Rules.TargetRules { }
+                public class ShaderCompilerTarget : TargetRules { }
+                public class DerivedTarget : SharedBaseTarget { }
+                // public class CommentedTarget : TargetRules { }
+                public class ToolOptions { }
+                """);
+            File.WriteAllText(Path.Combine(tempDir, "Shared.pb.cs"),
+                "public abstract class SharedBaseTarget : TargetRules { }\npublic class InHelperTarget : SharedBaseTarget { }");
+            File.WriteAllText(Path.Combine(tempDir, "Tool.module.cs"), "public class ToolModule : ModuleRules { }");
+
+            var found = TargetFileResolver.ResolveTargetFile(target, tempDir);
+
+            found.Should().Be(expectedFile == null ? null : Path.Combine(tempDir, expectedFile));
+        }
+        finally
+        {
+            Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
     private static BuildContext CreateContext() => new()
     {
         Platform = TargetPlatform.Windows,

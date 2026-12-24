@@ -21,6 +21,7 @@ the tag `v<version>`; the release workflow publishes that section as the release
 ### Fixed
 
 - Xcode schemes resolve external targets and pass build arguments correctly. Mac target cleanup includes app bundles and debug symbols.
+- Targets declared in a rule file with another name, such as several targets sharing `Tools.target.cs`, can be built by name again.
 - Cached Unix executables retain owner execute permission after a rebuild.
 
 ## [1.0.0] - 2026-12-12
